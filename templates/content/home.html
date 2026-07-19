@@ -5,25 +5,33 @@
 {% block extra_css %}
 <style>
 /* ============================================================
-   PAGE D'ACCUEIL — fidèle au wireframe Figma
-   Wireframe : 1440px — colonne gauche (~75%) + sidebar droite (288px)
+   PAGE D'ACCUEIL — une « L'Affiche » (piste 01) + corps
+   « L'édition » (maquette v6) : sommaire 01–06, page claire,
+   rouge pur / noir pur avec parcimonie.
    ============================================================ */
-
-/* ----------------------------------------------------------
-   LAYOUT GLOBAL : 2 colonnes persistantes
-   ---------------------------------------------------------- */
-.hp-layout {
-    max-width: 1280px;
-    margin: 0.5rem auto 0;
-    padding: 0 2rem;
-    display: grid;
-    grid-template-columns: 1fr 300px;
-    gap: 0 32px;
-    align-items: start;
+.hp {
+    --noir: #000;
+    --gris-texte: #5C5C5C;
+    --gris-fond: #F6F6F5;
+    --filet: #E4E4E2;
 }
 
-@media (max-width: 960px) {
-    .hp-layout { grid-template-columns: 1fr; }
+/* rôles typographiques */
+.hp-t-display {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .01em;
+    line-height: 1.06;
+    text-wrap: balance;
+}
+.hp-t-label {
+    font-family: 'Oswald', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: .18em;
+    color: var(--gris-texte);
 }
 
 /* ----------------------------------------------------------
@@ -103,7 +111,7 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 2rem;
-    padding: 1.1rem 0 1.4rem;
+    padding: 1.1rem 0 .2rem;
 }
 
 .hp-affiche-second-item {
@@ -139,621 +147,362 @@
 }
 
 /* ----------------------------------------------------------
-   MINI CARTES TEXTE (3 sous le hero)
+   SOMMAIRE MOBILE — barre de puces collante (≤1120px)
    ---------------------------------------------------------- */
-.hp-mini-cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-    border-top: 3px solid var(--primary-color);
+.hp-rail-mobile {
+    display: none;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: #fff;
+    border-bottom: 1px solid var(--filet);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
 }
-
-@media (max-width: 640px) {
-    .hp-mini-cards { grid-template-columns: 1fr; }
-}
-
-.hp-mini-card {
-    padding: 1rem;
-    border-right: 1px solid var(--bg-lighter);
-    border-bottom: 1px solid var(--bg-lighter);
-    background: var(--white);
-}
-
-.hp-mini-card:last-child { border-right: none; }
-
-.hp-mini-card-meta {
-    display: flex;
-    gap: 0.4rem;
-    align-items: center;
-    margin-bottom: 0.4rem;
-    flex-wrap: wrap;
-}
-
-.hp-mini-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
-    background: var(--primary-color);
+.hp-rail-mobile::-webkit-scrollbar { display: none; }
+@media (max-width: 1120px) { .hp-rail-mobile { display: flex; } }
+.hp-rail-mobile a {
     flex-shrink: 0;
-}
-
-.hp-mini-card-title {
-    font-family: var(--font-heading);
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.hp-mini-card-title a { color: var(--text-color); }
-.hp-mini-card-title a:hover { color: var(--primary-color); }
-
-/* ----------------------------------------------------------
-   SECTIONS AVEC LABEL VERTICAL
-   ---------------------------------------------------------- */
-.hp-labeled-section.hp-section-grey {
-    background: var(--bg-light);
-}
-
-.hp-labeled-section {
-    display: flex;
-    gap: 0;
-    padding: 2rem 0;
-    border-bottom: 1px solid var(--bg-lighter);
-    margin-top: 2rem;
-}
-
-.hp-vert-label {
-    writing-mode: vertical-rl;
-    transform: rotate(180deg);
-    font-size: 14px;
-    font-weight: 700;
+    display: inline-flex;
+    gap: .4rem;
+    align-items: baseline;
+    padding: .6rem .9rem;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 500;
+    font-size: 12.5px;
     text-transform: uppercase;
-    letter-spacing: 2px;
-    color: var(--text-muted);
-    width: 28px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    padding-bottom: 0.5rem;
+    letter-spacing: .08em;
+    color: var(--gris-texte);
+    border-bottom: 3px solid transparent;
+    text-decoration: none;
 }
-
-.hp-section-body {
-    flex: 1;
-    min-width: 0;
-}
+.hp-rail-mobile a .num { color: var(--primary-color); font-variant-numeric: tabular-nums; }
+.hp-rail-mobile a.actif { color: #000; border-bottom-color: var(--primary-color); }
 
 /* ----------------------------------------------------------
-   GRILLE 3 CARTES AVEC IMAGES
+   CORPS : sommaire (rail) + contenu + sidebar
    ---------------------------------------------------------- */
-.hp-grid-3 {
+.hp-corps {
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 0 2rem;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 1.25rem;
+    grid-template-columns: 158px minmax(0, 1fr) 296px;
+    gap: 0 2.4rem;
+    align-items: start;
 }
-
-@media (max-width: 640px) {
-    .hp-grid-3 { grid-template-columns: 1fr; }
+@media (max-width: 1120px) {
+    .hp-corps { grid-template-columns: minmax(0, 1fr) 296px; }
+    .hp-rail { display: none; }
 }
+@media (max-width: 880px) { .hp-corps { grid-template-columns: 1fr; } }
+@media (max-width: 640px) { .hp-corps { padding: 0 1rem; } }
 
-.hp-card {
+/* le sommaire suit la lecture */
+.hp-rail { position: sticky; top: 1.2rem; padding-top: 2.2rem; }
+.hp-rail-titre {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 500;
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: .2em;
+    color: #000;
+    padding-bottom: .6rem;
+    border-bottom: 3px solid var(--primary-color);
+    margin-bottom: .4rem;
+}
+.hp-rail a {
     display: flex;
-    flex-direction: column;
+    gap: .55rem;
+    align-items: baseline;
+    padding: .5rem 0;
+    border-bottom: 1px solid var(--filet);
+    font-size: 13.5px;
+    color: var(--gris-texte);
+    text-decoration: none;
+}
+.hp-rail a .num {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 12px;
+    color: #000;
+    font-variant-numeric: tabular-nums;
+}
+.hp-rail a:hover { color: #000; }
+.hp-rail a.actif { color: #000; font-weight: 600; }
+.hp-rail a.actif .num { color: var(--primary-color); }
+
+/* têtes de rubrique numérotées */
+.hp-rub { margin-bottom: 3.2rem; scroll-margin-top: 3.4rem; }
+.hp-rub-head {
+    display: flex;
+    align-items: baseline;
+    gap: .8rem;
+    border-bottom: 3px solid var(--primary-color);
+    padding-bottom: .5rem;
+    margin-bottom: 1.4rem;
+}
+.hp-rub-head .num {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--primary-color);
+    font-variant-numeric: tabular-nums;
+}
+.hp-rub-head h2 { font-size: 24px; margin: 0; }
+.hp-rub-head .hp-t-label { margin-left: auto; }
+.hp-rub-head .voir {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 500;
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    color: var(--primary-color);
+    white-space: nowrap;
+    text-decoration: none;
+}
+.hp-rub-head .voir:hover { color: #000; }
+@media (max-width: 640px) {
+    .hp-rub-head .hp-t-label { display: none; }
+    .hp-rub-head .voir { margin-left: auto; }
 }
 
-.hp-card-img {
-    width: 100%;
-    height: 160px;
-    background: var(--white);
+/* cadre image à ratio constant : visuel entier sur fond flouté */
+.hp-cadre {
+    position: relative;
+    border: 1px solid var(--filet);
     overflow: hidden;
-    margin-bottom: 0;
+    background: var(--gris-fond);
 }
-
-.hp-card-img img {
+.hp-cadre .fond {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    filter: blur(16px) brightness(.92);
+    transform: scale(1.15);
+}
+.hp-cadre .visuel {
+    position: absolute;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: contain;
     object-position: center;
-    display: block;
-}
-
-.hp-card-body {
-    padding: 0.6rem 0;
-    flex: 1;
-}
-
-.hp-card-meta {
-    display: flex;
-    gap: 0.35rem;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: 0.4rem;
-}
-
-.hp-card-title {
-    font-family: var(--font-heading);
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.hp-card-title a { color: var(--text-color); }
-.hp-card-title a:hover { color: var(--primary-color); }
-
-.hp-card-cat {
-    font-size: 14px;
-    color: var(--text-muted);
-    font-weight: 600;
 }
 
 /* ----------------------------------------------------------
-   GRAND ARTICLE (image gauche + texte droite)
+   02. LA MANCHETTE — grille magazine claire
    ---------------------------------------------------------- */
-.hp-big-article {
-    display: grid;
-    grid-template-columns: 3fr 2fr;
-    gap: 1.25rem;
-    margin-bottom: 1.25rem;
-}
-
-@media (max-width: 640px) {
-    .hp-big-article { grid-template-columns: 1fr; }
-}
-
-.hp-big-article-img {
-    height: 260px;
-    background: var(--white);
-    overflow: hidden;
-}
-
-.hp-big-article-img img {
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
-    display: block;
-}
-
-.hp-big-article-text {
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
-    padding: 0.5rem 0;
-}
-
-.hp-big-article-title {
-    font-family: var(--font-heading);
-    font-size: 19px;
-    line-height: 1.3;
-    margin-top: 0.5rem;
-}
-
-.hp-big-article-title a { color: var(--text-color); }
-.hp-big-article-title a:hover { color: var(--primary-color); }
-
-/* Cartes texte sous le grand article */
-.hp-text-cards {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-    border-top: 1px solid var(--bg-lighter);
-}
-
-@media (max-width: 640px) {
-    .hp-text-cards { grid-template-columns: 1fr; }
-}
-
-.hp-text-card {
-    padding: 0.75rem;
-    border-right: 1px solid var(--bg-lighter);
-}
-
-.hp-text-card:last-child { border-right: none; }
-
-.hp-text-card-title {
-    font-family: var(--font-heading);
-    font-size: 14px;
-    line-height: 1.3;
-}
-
-.hp-text-card-title a { color: var(--text-color); }
-.hp-text-card-title a:hover { color: var(--primary-color); }
-
-/* ----------------------------------------------------------
-   MANCHETTE : grille 2+4 — cartes presse (image + titre en overlay)
-   ---------------------------------------------------------- */
-.hp-manchette-section {
-    border-bottom: 1px solid var(--bg-lighter);
-    padding: 0.5rem 0 2rem 0;
-}
-
-.hp-manchette-section .hp-section-body {
-    width: 100%;
-}
 .hp-manchette {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    grid-template-rows: 280px 220px 220px;
-    gap: 5px;
+    grid-template-columns: repeat(12, 1fr);
+    gap: 1.5rem 1.4rem;
 }
-
-.hp-manchette .hp-mcard { grid-column: span 2; }
-
-@media (max-width: 760px) {
-    .hp-manchette {
-        grid-template-columns: repeat(2, 1fr);
-        grid-template-rows: 220px 185px 185px 185px;
-    }
-    .hp-manchette .hp-mcard { grid-column: span 1; }
-}
-
-@media (max-width: 480px) {
-    .hp-manchette {
-        grid-template-columns: 1fr;
-        grid-template-rows: none;
-    }
-    .hp-manchette .hp-mcard { height: 180px; }
-}
-
-.hp-mcard {
-    position: relative;
-    overflow: hidden;
-    background: #222;
-    display: block;
-}
-
-.hp-mcard img {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: contain;
-    object-position: center;
-    display: block;
-    transition: transform .4s ease;
-}
-
-.hp-mcard-noimg {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(135deg, #1a0505 0%, #2d0a0a 60%, #1a1a1a 100%);
-}
-
-.hp-mcard:hover img { transform: scale(1.04); }
-
-.hp-mcard-body {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: .85rem;
-    background: linear-gradient(to top, rgba(0,0,0,.88) 0%, rgba(0,0,0,.5) 40%, transparent 100%);
-    opacity: 0;
-    transition: opacity .3s ease;
-    z-index: 1;
-}
-
-.hp-mcard:hover .hp-mcard-body { opacity: 1; }
-
-@media (max-width: 640px) {
-    .hp-mcard-body { opacity: 1; }
-}
-
+.hp-mcard.grande { grid-column: span 6; }
+.hp-mcard.petite { grid-column: span 3; }
+@media (max-width: 980px) { .hp-mcard.petite { grid-column: span 6; } }
+@media (max-width: 640px) { .hp-mcard.grande, .hp-mcard.petite { grid-column: span 12; } }
+.hp-mcard-img { height: 150px; display: block; }
+.hp-mcard.grande .hp-mcard-img { height: 260px; }
 .hp-mcard-cat {
-    font-size: 14px;
+    font-family: 'Oswald', sans-serif;
     font-weight: 700;
+    font-size: 11.5px;
     text-transform: uppercase;
-    color: var(--primary-color);
-    letter-spacing: .8px;
-    display: block;
-    margin-bottom: .3rem;
-}
-
-.hp-mcard-title {
-    font-family: var(--font-heading);
-    font-size: 16px;
-    line-height: 1.3;
-    margin: 0;
-}
-
-.hp-manchette .hp-mcard:nth-child(1) .hp-mcard-title,
-.hp-manchette .hp-mcard:nth-child(2) .hp-mcard-title { font-size: 22px; }
-
-.hp-manchette .hp-mcard:nth-child(n+3) .hp-mcard-body { padding: .6rem; }
-
-.hp-mcard-title a { color: #fff; }
-.hp-mcard-title a:hover { text-decoration: underline; color: #fff; }
-
-/* Badge source pour les articles réseau */
-.hp-badge-site {
-    background: var(--dark-bg);
-    color: rgba(255,255,255,.8);
-    font-size: 14px;
-    font-weight: 700;
-    text-transform: uppercase;
-    padding: .2rem .5rem;
-    letter-spacing: .5px;
-}
-
-/* ----------------------------------------------------------
-   RÉSEAU : 9 articles sans images — liste 3 colonnes
-   ---------------------------------------------------------- */
-.hp-reseau-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0 2rem;
-}
-
-@media (max-width: 760px) {
-    .hp-reseau-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 480px) {
-    .hp-reseau-grid { grid-template-columns: 1fr; }
-}
-
-.hp-reseau-item {
-    padding: .9rem 0;
-    border-bottom: 1px solid var(--bg-lighter);
-}
-
-.hp-reseau-item:last-child { border-bottom: none; }
-
-.hp-reseau-meta {
-    display: flex;
-    gap: .4rem;
-    align-items: center;
-    flex-wrap: wrap;
-    margin-bottom: .25rem;
-}
-
-.hp-reseau-title {
-    font-family: var(--font-heading);
-    font-size: 15px;
-    line-height: 1.35;
-}
-
-.hp-reseau-title a { color: var(--text-color); }
-.hp-reseau-title a:hover { color: var(--primary-color); }
-
-/* ----------------------------------------------------------
-   DROITS + ACTIONS (2 colonnes dans la colonne gauche)
-   ---------------------------------------------------------- */
-.hp-two-col-section {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-}
-
-@media (max-width: 640px) {
-    .hp-two-col-section { grid-template-columns: 1fr; }
-}
-
-.hp-col-section {
-    display: flex;
-    gap: 0;
-}
-
-.hp-col-title-block {
-    flex: 1;
-    min-width: 0;
-}
-
-.hp-col-title {
-    font-family: var(--font-heading);
-    font-size: 20px;
-    padding-bottom: 0.4rem;
-    border-bottom: 3px solid var(--primary-color);
-    margin-bottom: 1rem;
-}
-
-.hp-col-article {
-    padding: 0.6rem 0;
-    border-bottom: 1px solid var(--bg-lighter);
-    display: flex;
-    align-items: flex-start;
-    gap: 0.6rem;
-}
-
-.hp-col-article:last-child { border-bottom: none; }
-
-.hp-col-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: 50%;
+    letter-spacing: .12em;
     background: var(--primary-color);
-    margin-top: 0.4rem;
-    flex-shrink: 0;
+    color: #fff;
+    padding: .2rem .5rem;
+    display: inline-block;
+    margin: .65rem 0 .35rem;
 }
-
-.hp-col-article-title {
-    font-family: var(--font-heading);
-    font-size: 15px;
-    line-height: 1.3;
-    margin-bottom: 0.15rem;
-}
-
-.hp-col-article-title a { color: var(--text-color); }
-.hp-col-article-title a:hover { color: var(--primary-color); }
-
-.hp-col-article-cat {
-    font-size: 14px;
-    color: var(--text-muted);
-}
+.hp-mcard h3 { font-size: 18px; margin: 0; }
+.hp-mcard.grande h3 { font-size: 22px; }
+.hp-mcard.petite h3 { font-size: 15.5px; }
+.hp-mcard h3 a { color: #000; }
+.hp-mcard h3 a:hover { color: var(--primary-color); text-decoration: none; }
 
 /* ----------------------------------------------------------
-   COLONNE DROITE — SIDEBAR
+   03. LE RÉSEAU — fil de dépêches, filets fins
    ---------------------------------------------------------- */
-.hp-sidebar {
+.hp-reseau { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; }
+.hp-depeche {
+    padding: .9rem 1.4rem;
+    border-bottom: 1px solid var(--filet);
+    border-left: 1px solid var(--filet);
+    transition: background .15s;
+}
+.hp-depeche:hover { background: var(--gris-fond); }
+.hp-depeche:nth-child(3n+1) { border-left: none; padding-left: 0; }
+.hp-depeche:nth-child(3n) { padding-right: 0; }
+@media (max-width: 760px) {
+    .hp-reseau { grid-template-columns: 1fr; }
+    .hp-depeche, .hp-depeche:nth-child(3n+1) { border-left: none; padding-left: 0; padding-right: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .hp-depeche { transition: none; } }
+.hp-depeche-meta { display: flex; gap: .5rem; align-items: center; margin-bottom: .35rem; flex-wrap: wrap; }
+.hp-badge-site {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    background: #000;
+    color: #fff;
+    padding: .18rem .5rem;
+}
+.hp-depeche-cat { font-size: 12.5px; color: var(--gris-texte); }
+.hp-depeche-title { font-size: 15.5px; line-height: 1.38; font-weight: 600; }
+.hp-depeche-title a { color: #000; }
+.hp-depeche-title a:hover { color: var(--primary-color); text-decoration: none; }
+
+/* bandeau « trouver mon syndicat » */
+.hp-trouver {
+    display: flex;
+    gap: 1.2rem;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    background: var(--gris-fond);
+    border-left: 6px solid var(--primary-color);
+    padding: 1.1rem 1.3rem;
+    margin-top: 1.5rem;
+}
+.hp-trouver p { margin: 0; font-size: 15px; }
+.hp-trouver a {
+    background: var(--primary-color);
+    color: #fff;
+    padding: .68rem 1.4rem;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.hp-trouver a:hover { background: #000; color: #fff; }
+
+/* ----------------------------------------------------------
+   04. DROITS & ACTIONS
+   ---------------------------------------------------------- */
+.hp-2col { display: grid; grid-template-columns: 1fr 1fr; gap: 0 2.4rem; }
+.hp-2col > div + div { border-left: 1px solid var(--filet); padding-left: 2.4rem; }
+@media (max-width: 640px) {
+    .hp-2col { grid-template-columns: 1fr; gap: 1.6rem; }
+    .hp-2col > div + div { border-left: none; padding-left: 0; }
+}
+.hp-sous-head {
+    display: flex;
+    align-items: baseline;
+    gap: .6rem;
+    border-bottom: 2px solid #000;
+    padding-bottom: .4rem;
+    margin-bottom: .4rem;
+}
+.hp-sous-head h3 { font-size: 19px; margin: 0; }
+.hp-sous-head::before { content: "■"; color: var(--primary-color); font-size: 11px; }
+.hp-breve { padding: .75rem 0; border-bottom: 1px solid var(--filet); }
+.hp-breve:last-child { border-bottom: none; }
+.hp-breve-title { font-size: 15.5px; font-weight: 600; line-height: 1.35; }
+.hp-breve-title a { color: #000; }
+.hp-breve-title a:hover { color: var(--primary-color); text-decoration: none; }
+.hp-breve-cat { font-size: 12.5px; color: var(--gris-texte); margin-top: .1rem; }
+
+/* ----------------------------------------------------------
+   SIDEBAR — claire, cadres noirs, un seul bloc rouge
+   ---------------------------------------------------------- */
+.hp-side {
     display: flex;
     flex-direction: column;
-    gap: 0;
-    padding-top: 0.5rem;
+    gap: 1.2rem;
+    padding-top: 2.2rem;
 }
-@media (max-width: 960px) {
-    .hp-sidebar { margin-top: 2rem; }
-    .hp-sidebar > * { margin-top: 2rem !important; }
-    .hp-sidebar > *:first-child { margin-top: 0 !important; }
-}
-
-
-/* ----------------------------------------------------------
-   QUI SOMMES-NOUS + CHAMP D'ACTION (full width) — vignettes
-   ---------------------------------------------------------- */
-.hp-qui-outer {
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 2rem 1rem;
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 1.5rem;
-    border-top: 1px solid var(--bg-lighter);
-}
-
-@media (max-width: 640px) {
-    .hp-qui-outer { grid-template-columns: 1fr; }
-}
-
-.hp-qui-col {
-    display: flex;
-    gap: 1.5rem;
-    align-items: center;
-    padding: 1.5rem;
-    border: 1px solid var(--bg-lighter);
-    background: var(--bg-light);
-    text-decoration: none;
-    color: inherit;
-    transition: border-color .2s, box-shadow .2s, background .2s;
-}
-
-.hp-qui-col:hover {
-    border-color: var(--primary-color);
-    box-shadow: 0 2px 12px rgba(196,30,58,.1);
-    background: var(--white);
-    text-decoration: none;
-    color: inherit;
-}
-
-.hp-qui-col:hover .hp-qui-title { color: var(--primary-color); }
-.hp-qui-col:hover .hp-qui-arrow { color: var(--primary-dark); }
-
-.hp-qui-text { flex: 1; min-width: 0; }
-
-.hp-qui-title {
-    font-family: var(--font-heading);
-    font-size: 20px;
-    margin-bottom: 0.4rem;
-    transition: color .2s;
-}
-
-.hp-qui-arrow {
-    display: inline-block;
+.hp-side-bloc { border: 1px solid #000; padding: 1.25rem 1.2rem; background: #fff; }
+.hp-side-bloc.rouge { background: var(--primary-color); border-color: var(--primary-color); color: #fff; }
+.hp-side-bloc h3 { font-size: 17px; margin: 0 0 .4rem; }
+.hp-side-bloc p { font-size: 13.5px; line-height: 1.55; margin: 0 0 .85rem; color: var(--gris-texte); }
+.hp-side-bloc.rouge p { color: rgba(255,255,255,.9); }
+.hp-side-form { display: flex; flex-direction: column; gap: .5rem; }
+.hp-side-form input {
+    padding: .65rem .8rem;
+    border: 1px solid #000;
     font-size: 14px;
-    font-weight: 700;
-    color: var(--primary-color);
-    margin-bottom: 0.6rem;
-    letter-spacing: .3px;
-    transition: color .2s;
-}
-
-.hp-qui-desc {
-    font-size: 14px;
-    color: var(--text-secondary);
-    line-height: 1.6;
-}
-
-.hp-qui-circle {
-    width: 72px;
-    height: 72px;
-    border-radius: 50%;
-    background: var(--dark-bg);
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: rgba(255,255,255,.5);
-    font-size: 28px;
-    font-family: var(--font-heading);
-}
-
-/* ----------------------------------------------------------
-   NEWSLETTER (full width)
-   ---------------------------------------------------------- */
-.hp-newsletter {
-    background: var(--dark-bg);
-    padding: 2.5rem 1rem;
-}
-
-.hp-newsletter-inner {
-    max-width: 520px;
-    margin: 0 auto;
-    text-align: center;
-}
-
-.hp-newsletter h2 {
-    font-family: var(--font-heading);
-    font-size: 22px;
-    color: #fff;
-    margin-bottom: 1.25rem;
-}
-
-.hp-newsletter-form {
-    display: flex;
-}
-
-.hp-newsletter-form input {
-    flex: 1;
-    padding: 0.7rem 1rem;
-    border: none;
+    width: 100%;
+    box-sizing: border-box;
     font-family: var(--font-body);
-    font-size: 14px;
     background: #fff;
+    color: #000;
 }
-
-.hp-newsletter-form input:focus { outline: none; }
-
-.hp-newsletter-form button {
-    padding: 0.7rem 1.25rem;
-    background: var(--primary-color);
-    color: #fff;
+.hp-btn {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    text-align: center;
+    padding: .68rem .8rem;
     border: none;
     cursor: pointer;
-    font-weight: 600;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    line-height: 1.2;
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    text-decoration: none;
+}
+.hp-btn.noir { background: #000; color: #fff; }
+.hp-btn.noir:hover { background: var(--primary-color); color: #fff; }
+.hp-btn.blanc { background: #fff; color: var(--primary-color); }
+.hp-btn.blanc:hover { background: #000; color: #fff; }
+.hp-btn.cadre { background: transparent; color: #000; border: 1px solid #000; }
+.hp-btn.cadre:hover { background: #000; color: #fff; }
+
+.hp-side-socios { display: flex; justify-content: center; }
+
+.hp-side-liste { border: 1px solid #000; }
+.hp-side-liste-head {
+    background: var(--primary-color);
+    color: #fff;
+    padding: .6rem 1rem;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 500;
     font-size: 14px;
-    font-family: var(--font-body);
+    text-transform: uppercase;
+    letter-spacing: .1em;
+    display: flex;
+    align-items: center;
+    gap: .5rem;
 }
+.hp-side-liste-head::before { content: "■"; font-size: 9px; }
+.hp-side-liste-head.noire { background: #000; }
+.hp-side-liste-head.noire::before { color: var(--primary-color); }
+.hp-side-item { padding: .7rem 1rem; border-bottom: 1px solid var(--filet); }
+.hp-side-item:last-child { border-bottom: none; }
+.hp-side-item-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+.hp-side-item-title a { color: #000; }
+.hp-side-item-title a:hover { color: var(--primary-color); text-decoration: none; }
+.hp-side-item-cat { font-size: 12px; color: var(--gris-texte); }
+.hp-side-vide { font-size: 13.5px; color: var(--gris-texte); padding: .7rem 1rem; margin: 0; }
 
-.hp-newsletter-form button:hover { background: var(--primary-dark); }
-
-@media (max-width: 600px) {
-    .hp-vert-label { display: none; }
-    .hp-labeled-section { padding: 1rem 0; }
-}
-
-/* Mobile : texte 16px minimum */
-@media (max-width: 640px) {
-    .hp-reseau-title,
-    .hp-col-article-title,
-    .hp-card-title,
-    .hp-mcard-title,
-    .hp-mini-card-title,
-    .hp-text-card-title,
-    .hp-big-article-title { font-size: 16px; }
-    .hp-col-article-cat,
-    .hp-card-cat,
-    .hp-reseau-meta .hp-badge-site,
-    .hp-reseau-meta .hp-card-cat { font-size: 14px; }
-    .hp-col-title { font-size: 18px; }
-}
+/* ----------------------------------------------------------
+   05 / 06 — rubriques pleine largeur (CTA + newsletter)
+   ---------------------------------------------------------- */
+.hp-large { max-width: 1280px; margin: 0 auto; padding: 0 2rem; }
+@media (max-width: 640px) { .hp-large { padding: 0 1rem; } }
 </style>
 {% endblock %}
 
 {% block full_content %}
+<div class="hp">
 
 <!-- ============================================================
-     UNE « L'AFFICHE » — placard typographique (piste 01)
+     01 · UNE « L'AFFICHE » — placard typographique (piste 01)
      ============================================================ -->
 {% if carousel_articles %}
-<section class="hp-affiche" aria-label="Articles à la une">
+<section class="hp-affiche hp-rub" id="rub-une" aria-label="Articles à la une">
     {% with une=carousel_articles.0 %}
     <div class="hp-affiche-main">
         <div class="hp-affiche-stamp">À la une</div>
@@ -783,145 +532,247 @@
 </section>
 {% endif %}
 
+<!-- ── Sommaire mobile : barre collante (remplace le rail ≤1120px) ── -->
+<nav class="hp-rail-mobile" aria-label="Sommaire (mobile)">
+    <a href="#rub-une" data-spy="rub-une" class="actif"><span class="num">01</span> À la une</a>
+    <a href="#rub-manchette" data-spy="rub-manchette"><span class="num">02</span> Manchette</a>
+    <a href="#rub-reseau" data-spy="rub-reseau"><span class="num">03</span> Réseau</a>
+    <a href="#rub-droits" data-spy="rub-droits"><span class="num">04</span> Droits</a>
+    <a href="#rub-qui" data-spy="rub-qui"><span class="num">05</span> Qui sommes-nous</a>
+    <a href="#rub-nl" data-spy="rub-nl"><span class="num">06</span> Newsletter</a>
+</nav>
+
 <!-- ============================================================
-     LAYOUT 2 COLONNES : gauche (contenu) + droite (sidebar 300px)
+     CORPS : sommaire + contenu + sidebar
      ============================================================ -->
-<div class="hp-layout">
+<div class="hp-corps">
 
-    <!-- ======================================================
-         COLONNE GAUCHE
-         ====================================================== -->
-    <div>
+    <!-- ── LE SOMMAIRE — suit la lecture ── -->
+    <nav class="hp-rail" aria-label="Sommaire">
+        <div class="hp-rail-titre">Sommaire</div>
+        <a href="#rub-une" data-spy="rub-une" class="actif"><span class="num">01</span> À la une</a>
+        <a href="#rub-manchette" data-spy="rub-manchette"><span class="num">02</span> La manchette</a>
+        <a href="#rub-reseau" data-spy="rub-reseau"><span class="num">03</span> Le réseau</a>
+        <a href="#rub-droits" data-spy="rub-droits"><span class="num">04</span> Droits &amp; actions</a>
+        <a href="#rub-qui" data-spy="rub-qui"><span class="num">05</span> Qui sommes-nous</a>
+        <a href="#rub-nl" data-spy="rub-nl"><span class="num">06</span> Newsletter</a>
+    </nav>
 
-        <!-- 2. MANCHETTE : 6 articles confédéraux mis en avant -->
+    <div><!-- colonne centrale -->
+
+        <!-- ══ 02 · LA MANCHETTE : 6 articles confédéraux ══ -->
         {% if manchette_articles %}
-        <div class="hp-manchette-section">
-            <div class="hp-section-body">
-                <div class="hp-manchette">
-                    {% for article in manchette_articles %}
-                    <article class="hp-mcard">
+        <section class="hp-rub" id="rub-manchette" aria-labelledby="t-manchette" style="padding-top:2.2rem;">
+            <div class="hp-rub-head">
+                <span class="num">02</span>
+                <h2 class="hp-t-display" id="t-manchette">La manchette</h2>
+                <span class="hp-t-label">Sélection confédérale</span>
+                <a class="voir" href="/categorie/actualites-luttes/">Toute l'actualité →</a>
+            </div>
+            <div class="hp-manchette">
+                {% for article in manchette_articles %}
+                <article class="hp-mcard {% if forloop.counter <= 2 %}grande{% else %}petite{% endif %}">
+                    <a href="{{ article.get_absolute_url }}" class="hp-cadre hp-mcard-img" aria-hidden="true" tabindex="-1">
                         {% if article.any_image_url %}
-                        <a href="{{ article.get_absolute_url }}"><img src="{{ article.any_image_url }}" alt="{{ article.title }}"></a>
-                        {% else %}
-                        <div class="hp-mcard-noimg"></div>
+                        <img class="fond" src="{{ article.any_image_url }}" alt="" aria-hidden="true">
+                        <img class="visuel" src="{{ article.any_image_url }}" alt="">
                         {% endif %}
-                        <div class="hp-mcard-body">
-                            {% for cat in article.cms_categories.all|slice:":1" %}
-                            <span class="hp-mcard-cat">{{ cat.name }}</span>
-                            {% endfor %}
-                            <h3 class="hp-mcard-title">
-                                <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                            </h3>
-                        </div>
-                    </article>
+                    </a>
+                    {% for cat in article.cms_categories.all|slice:":1" %}
+                    <span class="hp-mcard-cat">{{ cat.name }}</span>
                     {% endfor %}
-                </div>
+                    <h3 class="hp-t-display">
+                        <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
+                    </h3>
+                </article>
+                {% endfor %}
             </div>
-        </div>
+        </section>
         {% endif %}
 
-        <!-- 3. RÉSEAU : 9 derniers articles de tous les sites -->
+        <!-- ══ 03 · LE RÉSEAU : 9 dépêches de tous les sites ══ -->
         {% if all_latest_articles %}
-        <div class="hp-labeled-section hp-section-grey">
-            <span class="hp-vert-label">Le réseau</span>
-            <div class="hp-section-body">
-                <div class="hp-reseau-grid">
-                    {% for article in all_latest_articles %}
-                    <div class="hp-reseau-item">
-                        <div class="hp-reseau-meta">
-                            {% if article.source_site %}
-                            <span class="hp-badge-site">{{ article.source_site }}</span>
-                            {% endif %}
-                            {% for cat in article.cms_categories.all|slice:":1" %}
-                            <span class="hp-card-cat">{{ cat.name }}</span>
-                            {% endfor %}
-                        </div>
-                        <div class="hp-reseau-title">
-                            <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                        </div>
+        <section class="hp-rub" id="rub-reseau" aria-labelledby="t-reseau">
+            <div class="hp-rub-head">
+                <span class="num">03</span>
+                <h2 class="hp-t-display" id="t-reseau">Le réseau</h2>
+                <span class="hp-t-label">Unions régionales &amp; syndicats d'industrie</span>
+                <a class="voir" href="/page/syndicats/">Tous nos syndicats →</a>
+            </div>
+            <div class="hp-reseau">
+                {% for article in all_latest_articles %}
+                <div class="hp-depeche">
+                    <div class="hp-depeche-meta">
+                        {% if article.source_site %}
+                        <span class="hp-badge-site">{{ article.source_site }}</span>
+                        {% endif %}
+                        {% for cat in article.cms_categories.all|slice:":1" %}
+                        <span class="hp-depeche-cat">{{ cat.name }}</span>
+                        {% endfor %}
                     </div>
+                    <div class="hp-depeche-title">
+                        <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <div class="hp-trouver">
+                <p><strong>Un problème dans votre boulot&nbsp;?</strong> Il y a forcément un syndicat CNT-SO pour votre secteur ou votre région.</p>
+                <a href="/page/syndicats/">Trouver mon syndicat</a>
+            </div>
+        </section>
+        {% endif %}
+
+        <!-- ══ 04 · DROITS & ACTIONS ══ -->
+        <section class="hp-rub" id="rub-droits" aria-labelledby="t-droits">
+            <div class="hp-rub-head">
+                <span class="num">04</span>
+                <h2 class="hp-t-display" id="t-droits">Droits &amp; actions</h2>
+                <span class="hp-t-label">Connaître ses droits, passer à l'action</span>
+            </div>
+            <div class="hp-2col">
+                <div>
+                    <div class="hp-sous-head"><h3 class="hp-t-display">Droits</h3></div>
+                    {% for article in droits_articles %}
+                    <div class="hp-breve">
+                        <div class="hp-breve-title"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></div>
+                        <div class="hp-breve-cat">{% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}</div>
+                    </div>
+                    {% empty %}
+                    <p class="hp-side-vide">Aucun article.</p>
+                    {% endfor %}
+                </div>
+                <div>
+                    <div class="hp-sous-head"><h3 class="hp-t-display">Actions</h3></div>
+                    {% for article in actions_articles %}
+                    <div class="hp-breve">
+                        <div class="hp-breve-title"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></div>
+                        <div class="hp-breve-cat">{% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}</div>
+                    </div>
+                    {% empty %}
+                    <p class="hp-side-vide">Aucun article.</p>
                     {% endfor %}
                 </div>
             </div>
+        </section>
+
+    </div><!-- /colonne centrale -->
+
+    <!-- ══ SIDEBAR — un seul bloc rouge : « Nous rejoindre » ══ -->
+    <aside class="hp-side" aria-label="Agir avec la CNT-SO">
+        {% if site.slug and site.slug != 'principal' %}{% url 'content:site_contact' site_slug=site.slug as sidebar_contact_url %}{% else %}{% url 'content:contact' as sidebar_contact_url %}{% endif %}
+
+        <div class="hp-side-bloc rouge">
+            <h3 class="hp-t-display">Nous rejoindre</h3>
+            <p>Rejoignez le syndicat et participez à l'organisation collective de votre secteur.</p>
+            <a class="hp-btn blanc" href="{{ sidebar_contact_url }}">Nous contacter / Adhérer</a>
         </div>
-        {% endif %}
 
-        <!-- 4. DROITS + ACTIONS (2 colonnes dans la colonne gauche) -->
-        <div class="hp-labeled-section hp-section-grey">
-            <span class="hp-vert-label" style="visibility:hidden;"></span>
-            <div class="hp-section-body">
-                <div class="hp-two-col-section">
+        <div class="hp-side-bloc">
+            <h3 class="hp-t-display">Restez informé·e·s</h3>
+            <p>Nos actualités et nos luttes, directement par e-mail.</p>
+            <form class="hp-side-form" method="post" action="{% url 'content:newsletter_subscribe' %}">
+                {% csrf_token %}
+                <input type="email" name="email" placeholder="votre@email.fr" required aria-label="Adresse e-mail">
+                <button class="hp-btn noir" type="submit">S'abonner</button>
+            </form>
+        </div>
 
-                    <div class="hp-col-section">
-                        <span class="hp-vert-label" style="font-size:14px;">Droits</span>
-                        <div class="hp-col-title-block">
-                            <h2 class="hp-col-title">Droits</h2>
-                            {% for article in droits_articles %}
-                            <div class="hp-col-article">
-                                <span class="hp-col-dot"></span>
-                                <div>
-                                    <div class="hp-col-article-title">
-                                        <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                                    </div>
-                                    <div class="hp-col-article-cat">
-                                        {% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                            {% empty %}
-                            <p style="font-size:14px;color:var(--text-muted);">Aucun article.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
+        <div class="hp-side-bloc">
+            <h3 class="hp-t-display">Nous soutenir</h3>
+            <p>Un don pour financer les caisses de grève et les actions.</p>
+            <a class="hp-btn cadre" href="{% url 'content:souscription' %}">Faire un don</a>
+        </div>
 
-                    <div class="hp-col-section">
-                        <span class="hp-vert-label" style="font-size:14px;">Actions</span>
-                        <div class="hp-col-title-block">
-                            <h2 class="hp-col-title">Actions</h2>
-                            {% for article in actions_articles %}
-                            <div class="hp-col-article">
-                                <span class="hp-col-dot"></span>
-                                <div>
-                                    <div class="hp-col-article-title">
-                                        <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                                    </div>
-                                    <div class="hp-col-article-cat">
-                                        {% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}
-                                    </div>
-                                </div>
-                            </div>
-                            {% empty %}
-                            <p style="font-size:14px;color:var(--text-muted);">Aucun article.</p>
-                            {% endfor %}
-                        </div>
-                    </div>
+        <div class="hp-side-socios">{% with s=site %}{% include "content/_social_icons.html" %}{% endwith %}</div>
 
-                </div>
+        <div class="hp-side-liste">
+            <div class="hp-side-liste-head">Les dernières campagnes</div>
+            {% for article in campagnes_articles %}
+            <div class="hp-side-item">
+                <div class="hp-side-item-title"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></div>
+                <div class="hp-side-item-cat">{% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}</div>
             </div>
+            {% empty %}
+            <p class="hp-side-vide">Aucun article.</p>
+            {% endfor %}
         </div>
 
+        <div class="hp-side-bloc">
+            <h3 class="hp-t-display">Notre banque d'images</h3>
+            <p>Les archives photographiques de nos luttes.</p>
+            <a class="hp-btn noir" href="{% url 'content:category_detail' slug='banque-dimage' %}">Voir la galerie</a>
+        </div>
 
-    </div><!-- /.colonne gauche -->
-
-    <!-- ======================================================
-         COLONNE DROITE — SIDEBAR (288px)
-         ====================================================== -->
-    <aside class="hp-sidebar">
-        {% include "content/_sidebar.html" %}
+        <div class="hp-side-liste">
+            <div class="hp-side-liste-head noire">Ce que vous avez loupé</div>
+            {% for article in manques_articles %}
+            <div class="hp-side-item">
+                <div class="hp-side-item-title"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></div>
+                <div class="hp-side-item-cat">{% for cat in article.cms_categories.all|slice:":1" %}{{ cat.name }}{% endfor %}</div>
+            </div>
+            {% empty %}
+            <p class="hp-side-vide">Aucun article.</p>
+            {% endfor %}
+        </div>
     </aside>
 
-</div><!-- /.hp-layout -->
+</div><!-- /.hp-corps -->
 
 <!-- ============================================================
-     QUI SOMMES-NOUS + CHAMP D'ACTION (full width)
+     05 · QUI SOMMES-NOUS / CHAMP D'ACTION (pleine largeur)
      ============================================================ -->
-<div style="margin-top:2rem;">
-{% with cta1_title="Qui sommes-nous ?" cta1_arrow="Voir qui nous sommes →" cta1_url="/qui-sommes-nous/" cta1_icon="?" cta1_desc="La CNT-SO est un syndicat anarcho-syndicaliste qui prône l'action directe, l'autonomie ouvrière et la solidarité entre travailleur·euse·s." cta2_title="Quel est notre champ d'action ?" cta2_arrow="Découvrir nos actions →" cta2_url="/categorie/actualites-luttes/" cta2_icon="→" cta2_desc="De la défense des sans-papiers aux luttes dans le nettoyage, l'éducation, la restauration… Nous intervenons dans tous les secteurs." %}
-{% include "content/_cta_vignettes.html" %}
-{% endwith %}
-</div>
-<div style="margin-top:2rem;">
-{% include "content/_newsletter.html" %}
-</div>
+<section class="hp-rub" id="rub-qui" aria-labelledby="t-qui">
+    <div class="hp-large">
+        <div class="hp-rub-head">
+            <span class="num">05</span>
+            <h2 class="hp-t-display" id="t-qui">Qui sommes-nous</h2>
+            <span class="hp-t-label">Le syndicat en deux portes d'entrée</span>
+        </div>
+    </div>
+    {% with cta1_title="Qui sommes-nous ?" cta1_arrow="Voir qui nous sommes →" cta1_url="/qui-sommes-nous/" cta1_icon="?" cta1_desc="La CNT-SO est un syndicat anarcho-syndicaliste qui prône l'action directe, l'autonomie ouvrière et la solidarité entre travailleur·euse·s." cta2_title="Quel est notre champ d'action ?" cta2_arrow="Découvrir nos actions →" cta2_url="/categorie/actualites-luttes/" cta2_icon="→" cta2_desc="De la défense des sans-papiers aux luttes dans le nettoyage, l'éducation, la restauration… Nous intervenons dans tous les secteurs." %}
+    {% include "content/_cta_vignettes.html" %}
+    {% endwith %}
+</section>
 
+<!-- ============================================================
+     06 · NEWSLETTER (bandeau final)
+     ============================================================ -->
+<section class="hp-rub" id="rub-nl" aria-label="Newsletter" style="margin-bottom:0;">
+    {% include "content/_newsletter.html" %}
+</section>
+
+</div><!-- /.hp -->
 {% endblock full_content %}
+
+{% block extra_js %}
+<script>
+/* Sommaire : suit la lecture (scrollspy) — rail desktop + barre mobile */
+(function () {
+    var liens = document.querySelectorAll('a[data-spy]');
+    if (!liens.length || !('IntersectionObserver' in window)) return;
+    var cibles = [];
+    liens.forEach(function (a) {
+        var el = document.getElementById(a.getAttribute('data-spy'));
+        if (el) cibles.push({ el: el, lien: a });
+    });
+    function activer(id) {
+        liens.forEach(function (a) {
+            var actif = a.getAttribute('data-spy') === id;
+            a.classList.toggle('actif', actif);
+            if (actif && a.closest('.hp-rail-mobile')) {
+                a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
+            }
+        });
+    }
+    var visibles = new Map();
+    var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (e) { visibles.set(e.target, e.isIntersecting); });
+        for (var i = 0; i < cibles.length; i++) {
+            if (visibles.get(cibles[i].el)) { activer(cibles[i].el.id); break; }
+        }
+    }, { rootMargin: '-15% 0px -60% 0px' });
+    cibles.forEach(function (c) { obs.observe(c.el); });
+})();
+</script>
+{% endblock extra_js %}
