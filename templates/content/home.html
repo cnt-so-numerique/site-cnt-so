@@ -35,206 +35,90 @@
 }
 
 /* ----------------------------------------------------------
-   UNE « L'AFFICHE » — placard typographique (piste 01)
+   UNE « LE KIOSQUE » (piste 02) — cadre 16:9, visuel entier
    ---------------------------------------------------------- */
-.hp-affiche {
+.hp-une {
     max-width: 1280px;
     margin: 0 auto;
-    padding: 2.4rem 2rem 0;
+    padding: 2.2rem 2rem 0;
 }
+@media (max-width: 640px) { .hp-une { padding: 1.4rem 1rem 0; } }
 
-.hp-affiche-main {
-    position: relative;
-    border-bottom: 4px solid #000;
-    padding-bottom: 1.6rem;
-}
-
-.hp-affiche-cat {
-    display: inline-block;
-    background: var(--primary-color);
-    color: #fff;
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: .14em;
-    text-transform: uppercase;
-    padding: .25em .8em;
-    margin-bottom: .9rem;
-}
-
-.hp-affiche-cat:hover {
-    color: #fff;
-    text-decoration: none;
-    opacity: .85;
-}
-
-.hp-affiche-title {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: clamp(44px, 7vw, 92px);
-    line-height: .98;
-    margin: 0;
-    color: #000;
-    max-width: 18ch;
-    text-wrap: balance;
-}
-
-.hp-affiche-title a { color: #000; }
-.hp-affiche-title a:hover { color: var(--primary-color); text-decoration: none; }
-
-.hp-affiche-stamp {
-    position: absolute;
-    top: -.4rem;
-    right: 0;
-    transform: rotate(6deg);
-    border: 4px solid var(--primary-color);
-    color: var(--primary-color);
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: clamp(14px, 1.6vw, 20px);
-    letter-spacing: .2em;
-    text-transform: uppercase;
-    padding: .3em 1em;
-    pointer-events: none;
-}
-
-.hp-affiche-chapo {
-    font-size: 17px;
-    color: #444;
-    max-width: 62ch;
-    margin: 1rem 0 0;
-    line-height: 1.55;
-}
-
-.hp-affiche-second {
+.hp-une-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 2rem;
-    padding: 1.1rem 0 .2rem;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: 2.2rem;
+    align-items: start;
+    border-bottom: 4px solid #000;
+    padding-bottom: 1.8rem;
 }
+@media (max-width: 880px) { .hp-une-grid { grid-template-columns: 1fr; gap: 1.6rem; } }
 
-.hp-affiche-second-item {
-    display: flex;
-    gap: .7rem;
-    align-items: flex-start;
-}
-
-.hp-affiche-bullet {
-    width: 12px;
-    height: 12px;
-    background: var(--primary-color);
-    flex: none;
-    margin-top: .5em;
-}
-
-.hp-affiche-second-title {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    text-transform: uppercase;
-    font-size: clamp(19px, 2vw, 24px);
-    line-height: 1.12;
-    margin: 0;
-}
-
-.hp-affiche-second-title a { color: #000; }
-.hp-affiche-second-title a:hover { color: var(--primary-color); text-decoration: none; }
-
-@media (max-width: 640px) {
-    .hp-affiche { padding: 1.4rem 1rem 0; }
-    .hp-affiche-stamp { position: static; display: inline-block; transform: rotate(-3deg); margin-bottom: .8rem; }
-    .hp-affiche-second { grid-template-columns: 1fr; gap: 1rem; }
-}
-
-/* ----------------------------------------------------------
-   SOMMAIRE MOBILE — barre de puces collante (≤1120px)
-   ---------------------------------------------------------- */
-.hp-rail-mobile {
-    display: none;
-    position: sticky;
-    top: 0;
-    z-index: 50;
-    background: #fff;
-    border-bottom: 1px solid var(--filet);
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-}
-.hp-rail-mobile::-webkit-scrollbar { display: none; }
-@media (max-width: 1120px) { .hp-rail-mobile { display: flex; } }
-.hp-rail-mobile a {
-    flex-shrink: 0;
+.hp-une-kicker {
     display: inline-flex;
-    gap: .4rem;
-    align-items: baseline;
-    padding: .6rem .9rem;
+    align-items: center;
+    gap: .55rem;
     font-family: 'Oswald', sans-serif;
     font-weight: 500;
-    font-size: 12.5px;
+    font-size: 13px;
     text-transform: uppercase;
-    letter-spacing: .08em;
-    color: var(--gris-texte);
-    border-bottom: 3px solid transparent;
-    text-decoration: none;
+    letter-spacing: .22em;
+    margin-bottom: .8rem;
 }
-.hp-rail-mobile a .num { color: var(--primary-color); font-variant-numeric: tabular-nums; }
-.hp-rail-mobile a.actif { color: #000; border-bottom-color: var(--primary-color); }
+.hp-une-kicker::before { content: ""; width: 30px; height: 11px; background: var(--primary-color); }
+
+.hp-une-photo { display: block; aspect-ratio: 16 / 9; border-color: #000; }
+
+.hp-une-main .hp-mcard-cat { margin: .9rem 0 .45rem; }
+
+.hp-une-title {
+    font-size: clamp(27px, 3.1vw, 42px);
+    margin: 0;
+}
+.hp-une-title a { color: #000; }
+.hp-une-title a:hover { color: var(--primary-color); text-decoration: none; }
+
+.hp-une-chapo {
+    font-size: 16.5px;
+    color: var(--gris-texte);
+    max-width: 36em;
+    margin: .7rem 0 0;
+    line-height: 1.6;
+}
+
+/* aussi à la une */
+.hp-une-aussi { display: flex; flex-direction: column; gap: 1.1rem; padding-top: 2.1rem; }
+@media (max-width: 880px) { .hp-une-aussi { padding-top: 0; } }
+.hp-une-aussi article {
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    gap: .9rem;
+    align-items: start;
+}
+@media (max-width: 400px) { .hp-une-aussi article { grid-template-columns: 1fr; } }
+.hp-une-aussi .mini { display: block; aspect-ratio: 16 / 10; }
+.hp-une-aussi h2 { font-size: 19px; margin: 0 0 .25rem; }
+.hp-une-aussi h2 a { color: #000; }
+.hp-une-aussi h2 a:hover { color: var(--primary-color); text-decoration: none; }
+.hp-une-aussi .cat { font-size: 12.5px; color: var(--gris-texte); }
 
 /* ----------------------------------------------------------
-   CORPS : sommaire (rail) + contenu + sidebar
+   CORPS : contenu + sidebar
    ---------------------------------------------------------- */
 .hp-corps {
     max-width: 1280px;
     margin: 0 auto;
     padding: 0 2rem;
     display: grid;
-    grid-template-columns: 158px minmax(0, 1fr) 296px;
-    gap: 0 2.4rem;
+    grid-template-columns: minmax(0, 1fr) 296px;
+    gap: 0 2.6rem;
     align-items: start;
-}
-@media (max-width: 1120px) {
-    .hp-corps { grid-template-columns: minmax(0, 1fr) 296px; }
-    .hp-rail { display: none; }
 }
 @media (max-width: 880px) { .hp-corps { grid-template-columns: 1fr; } }
 @media (max-width: 640px) { .hp-corps { padding: 0 1rem; } }
 
-/* le sommaire suit la lecture */
-.hp-rail { position: sticky; top: 1.2rem; padding-top: 2.2rem; }
-.hp-rail-titre {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 500;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .2em;
-    color: #000;
-    padding-bottom: .6rem;
-    border-bottom: 3px solid var(--primary-color);
-    margin-bottom: .4rem;
-}
-.hp-rail a {
-    display: flex;
-    gap: .55rem;
-    align-items: baseline;
-    padding: .5rem 0;
-    border-bottom: 1px solid var(--filet);
-    font-size: 13.5px;
-    color: var(--gris-texte);
-    text-decoration: none;
-}
-.hp-rail a .num {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: 12px;
-    color: #000;
-    font-variant-numeric: tabular-nums;
-}
-.hp-rail a:hover { color: #000; }
-.hp-rail a.actif { color: #000; font-weight: 600; }
-.hp-rail a.actif .num { color: var(--primary-color); }
-
-/* têtes de rubrique numérotées */
-.hp-rub { margin-bottom: 3.2rem; scroll-margin-top: 3.4rem; }
+/* têtes de rubrique */
+.hp-rub { margin-bottom: 3.2rem; }
 .hp-rub-head {
     display: flex;
     align-items: baseline;
@@ -242,13 +126,6 @@
     border-bottom: 3px solid var(--primary-color);
     padding-bottom: .5rem;
     margin-bottom: 1.4rem;
-}
-.hp-rub-head .num {
-    font-family: 'Oswald', sans-serif;
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--primary-color);
-    font-variant-numeric: tabular-nums;
 }
 .hp-rub-head h2 { font-size: 24px; margin: 0; }
 .hp-rub-head .hp-t-label { margin-left: auto; }
@@ -499,64 +376,57 @@
 <div class="hp">
 
 <!-- ============================================================
-     01 · UNE « L'AFFICHE » — placard typographique (piste 01)
+     UNE « LE KIOSQUE » (piste 02) — cadre 16:9, visuel entier
      ============================================================ -->
 {% if carousel_articles %}
-<section class="hp-affiche hp-rub" id="rub-une" aria-label="Articles à la une">
-    {% with une=carousel_articles.0 %}
-    <div class="hp-affiche-main">
-        <div class="hp-affiche-stamp">À la une</div>
-        {% for cat in une.cms_categories.all|slice:":1" %}
-        <a href="{{ cat.get_absolute_url }}" class="hp-affiche-cat">{{ cat.name }}</a>
-        {% endfor %}
-        <h1 class="hp-affiche-title">
-            <a href="{{ une.get_absolute_url }}">{{ une.title }}</a>
-        </h1>
-        {% if une.meta_description %}
-        <p class="hp-affiche-chapo">{{ une.meta_description|truncatechars:180 }}</p>
+<section class="hp-une" id="rub-une" aria-label="Articles à la une">
+    <div class="hp-une-grid">
+        <div class="hp-une-main">
+            {% with une=carousel_articles.0 %}
+            <div class="hp-une-kicker">À la une</div>
+            <a class="hp-cadre hp-une-photo" href="{{ une.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+                {% if une.any_image_url %}
+                <img class="fond" src="{{ une.any_image_url }}" alt="" aria-hidden="true">
+                <img class="visuel" src="{{ une.any_image_url }}" alt="">
+                {% endif %}
+            </a>
+            {% for cat in une.cms_categories.all|slice:":1" %}
+            <a href="{{ cat.get_absolute_url }}" class="hp-mcard-cat">{{ cat.name }}</a>
+            {% endfor %}
+            <h1 class="hp-une-title hp-t-display">
+                <a href="{{ une.get_absolute_url }}">{{ une.title }}</a>
+            </h1>
+            {% if une.meta_description %}
+            <p class="hp-une-chapo">{{ une.meta_description|truncatechars:200 }}</p>
+            {% endif %}
+            {% endwith %}
+        </div>
+        {% if carousel_articles|length > 1 %}
+        <div class="hp-une-aussi">
+            {% for article in carousel_articles|slice:"1:3" %}
+            <article>
+                <a class="hp-cadre mini" href="{{ article.get_absolute_url }}" aria-hidden="true" tabindex="-1">
+                    {% if article.any_image_url %}
+                    <img class="fond" src="{{ article.any_image_url }}" alt="" aria-hidden="true">
+                    <img class="visuel" src="{{ article.any_image_url }}" alt="">
+                    {% endif %}
+                </a>
+                <div>
+                    <h2 class="hp-t-display"><a href="{{ article.get_absolute_url }}">{{ article.title }}</a></h2>
+                    <div class="cat">Également à la une{% for cat in article.cms_categories.all|slice:":1" %} · {{ cat.name }}{% endfor %}</div>
+                </div>
+            </article>
+            {% endfor %}
+        </div>
         {% endif %}
     </div>
-    {% endwith %}
-    {% if carousel_articles|length > 1 %}
-    <div class="hp-affiche-second">
-        {% for article in carousel_articles|slice:"1:3" %}
-        <div class="hp-affiche-second-item">
-            <span class="hp-affiche-bullet" aria-hidden="true"></span>
-            <h2 class="hp-affiche-second-title">
-                <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-            </h2>
-        </div>
-        {% endfor %}
-    </div>
-    {% endif %}
 </section>
 {% endif %}
-
-<!-- ── Sommaire mobile : barre collante (remplace le rail ≤1120px) ── -->
-<nav class="hp-rail-mobile" aria-label="Sommaire (mobile)">
-    <a href="#rub-une" data-spy="rub-une" class="actif"><span class="num">01</span> À la une</a>
-    <a href="#rub-manchette" data-spy="rub-manchette"><span class="num">02</span> Manchette</a>
-    <a href="#rub-reseau" data-spy="rub-reseau"><span class="num">03</span> Réseau</a>
-    <a href="#rub-droits" data-spy="rub-droits"><span class="num">04</span> Droits</a>
-    <a href="#rub-qui" data-spy="rub-qui"><span class="num">05</span> Qui sommes-nous</a>
-    <a href="#rub-nl" data-spy="rub-nl"><span class="num">06</span> Newsletter</a>
-</nav>
 
 <!-- ============================================================
      CORPS : sommaire + contenu + sidebar
      ============================================================ -->
 <div class="hp-corps">
-
-    <!-- ── LE SOMMAIRE — suit la lecture ── -->
-    <nav class="hp-rail" aria-label="Sommaire">
-        <div class="hp-rail-titre">Sommaire</div>
-        <a href="#rub-une" data-spy="rub-une" class="actif"><span class="num">01</span> À la une</a>
-        <a href="#rub-manchette" data-spy="rub-manchette"><span class="num">02</span> La manchette</a>
-        <a href="#rub-reseau" data-spy="rub-reseau"><span class="num">03</span> Le réseau</a>
-        <a href="#rub-droits" data-spy="rub-droits"><span class="num">04</span> Droits &amp; actions</a>
-        <a href="#rub-qui" data-spy="rub-qui"><span class="num">05</span> Qui sommes-nous</a>
-        <a href="#rub-nl" data-spy="rub-nl"><span class="num">06</span> Newsletter</a>
-    </nav>
 
     <div><!-- colonne centrale -->
 
@@ -564,7 +434,6 @@
         {% if manchette_articles %}
         <section class="hp-rub" id="rub-manchette" aria-labelledby="t-manchette" style="padding-top:2.2rem;">
             <div class="hp-rub-head">
-                <span class="num">02</span>
                 <h2 class="hp-t-display" id="t-manchette">La manchette</h2>
                 <span class="hp-t-label">Sélection confédérale</span>
                 <a class="voir" href="/categorie/actualites-luttes/">Toute l'actualité →</a>
@@ -594,7 +463,6 @@
         {% if all_latest_articles %}
         <section class="hp-rub" id="rub-reseau" aria-labelledby="t-reseau">
             <div class="hp-rub-head">
-                <span class="num">03</span>
                 <h2 class="hp-t-display" id="t-reseau">Le réseau</h2>
                 <span class="hp-t-label">Unions régionales &amp; syndicats d'industrie</span>
                 <a class="voir" href="/page/syndicats/">Tous nos syndicats →</a>
@@ -626,7 +494,6 @@
         <!-- ══ 04 · DROITS & ACTIONS ══ -->
         <section class="hp-rub" id="rub-droits" aria-labelledby="t-droits">
             <div class="hp-rub-head">
-                <span class="num">04</span>
                 <h2 class="hp-t-display" id="t-droits">Droits &amp; actions</h2>
                 <span class="hp-t-label">Connaître ses droits, passer à l'action</span>
             </div>
@@ -725,7 +592,6 @@
 <section class="hp-rub" id="rub-qui" aria-labelledby="t-qui">
     <div class="hp-large">
         <div class="hp-rub-head">
-            <span class="num">05</span>
             <h2 class="hp-t-display" id="t-qui">Qui sommes-nous</h2>
             <span class="hp-t-label">Le syndicat en deux portes d'entrée</span>
         </div>
@@ -744,35 +610,3 @@
 
 </div><!-- /.hp -->
 {% endblock full_content %}
-
-{% block extra_js %}
-<script>
-/* Sommaire : suit la lecture (scrollspy) — rail desktop + barre mobile */
-(function () {
-    var liens = document.querySelectorAll('a[data-spy]');
-    if (!liens.length || !('IntersectionObserver' in window)) return;
-    var cibles = [];
-    liens.forEach(function (a) {
-        var el = document.getElementById(a.getAttribute('data-spy'));
-        if (el) cibles.push({ el: el, lien: a });
-    });
-    function activer(id) {
-        liens.forEach(function (a) {
-            var actif = a.getAttribute('data-spy') === id;
-            a.classList.toggle('actif', actif);
-            if (actif && a.closest('.hp-rail-mobile')) {
-                a.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'auto' });
-            }
-        });
-    }
-    var visibles = new Map();
-    var obs = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { visibles.set(e.target, e.isIntersecting); });
-        for (var i = 0; i < cibles.length; i++) {
-            if (visibles.get(cibles[i].el)) { activer(cibles[i].el.id); break; }
-        }
-    }, { rootMargin: '-15% 0px -60% 0px' });
-    cibles.forEach(function (c) { obs.observe(c.el); });
-})();
-</script>
-{% endblock extra_js %}
