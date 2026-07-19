@@ -27,250 +27,116 @@
 }
 
 /* ----------------------------------------------------------
-   COLONNE GAUCHE — HERO "À la une"
+   UNE « L'AFFICHE » — placard typographique (piste 01)
    ---------------------------------------------------------- */
-/* ----------------------------------------------------------
-   CARROUSEL HERO
-   ---------------------------------------------------------- */
-.hp-carousel {
-    position: relative;
-    overflow: hidden;
-    background: #111;
-    margin: 0 auto;
+.hp-affiche {
     max-width: 1280px;
-    min-height: 260px;
+    margin: 0 auto;
+    padding: 2.4rem 2rem 0;
 }
 
-@media (min-width: 641px) {
-    .hp-carousel { min-height: 360px; }
-}
-
-.hp-carousel-track {
+.hp-affiche-main {
     position: relative;
-    width: 100%;
-    height: 100%;
+    border-bottom: 4px solid #000;
+    padding-bottom: 1.6rem;
 }
 
-.hp-carousel-slide {
+.hp-affiche-cat {
+    display: inline-block;
+    background: var(--primary-color);
+    color: #fff;
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    padding: .25em .8em;
+    margin-bottom: .9rem;
+}
+
+.hp-affiche-cat:hover {
+    color: #fff;
+    text-decoration: none;
+    opacity: .85;
+}
+
+.hp-affiche-title {
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    text-transform: uppercase;
+    font-size: clamp(44px, 7vw, 92px);
+    line-height: .98;
+    margin: 0;
+    color: #000;
+    max-width: 18ch;
+    text-wrap: balance;
+}
+
+.hp-affiche-title a { color: #000; }
+.hp-affiche-title a:hover { color: var(--primary-color); text-decoration: none; }
+
+.hp-affiche-stamp {
     position: absolute;
-    inset: 0;
-    opacity: 0;
-    transition: opacity .6s ease;
+    top: -.4rem;
+    right: 0;
+    transform: rotate(6deg);
+    border: 4px solid var(--primary-color);
+    color: var(--primary-color);
+    font-family: 'Oswald', sans-serif;
+    font-weight: 700;
+    font-size: clamp(14px, 1.6vw, 20px);
+    letter-spacing: .2em;
+    text-transform: uppercase;
+    padding: .3em 1em;
     pointer-events: none;
 }
 
-.hp-carousel-slide--active {
-    opacity: 1;
-    pointer-events: auto;
-    position: relative;
+.hp-affiche-chapo {
+    font-size: 17px;
+    color: #444;
+    max-width: 62ch;
+    margin: 1rem 0 0;
+    line-height: 1.55;
 }
 
-.hp-carousel-img {
-    display: block;
-    width: 100%;
-    height: 260px;
-    object-fit: contain;
-    object-position: center;
-    background: #111;
+.hp-affiche-second {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+    padding: 1.1rem 0 1.4rem;
 }
 
-.hp-carousel-img--empty {
-    height: 260px;
-    background: #1a1a1a;
-}
-
-@media (min-width: 641px) {
-    .hp-carousel-img,
-    .hp-carousel-img--empty {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        object-position: center;
-    }
-    .hp-carousel-slide {
-        min-height: 360px;
-    }
-    .hp-carousel-slide--active {
-        position: absolute;
-        inset: 0;
-    }
-    .hp-carousel-track {
-        min-height: 360px;
-    }
-}
-
-/* Flèches nav */
-.hp-carousel-btn {
-    position: absolute;
-    top: 50%;
-    transform: translateY(-50%);
-    z-index: 10;
-    background: rgba(0,0,0,.45);
-    border: none;
-    color: #fff;
-    font-size: 2rem;
-    line-height: 1;
-    width: 44px;
-    height: 44px;
-    cursor: pointer;
+.hp-affiche-second-item {
     display: flex;
-    align-items: center;
-    justify-content: center;
-    transition: background .2s;
-    border-radius: 2px;
+    gap: .7rem;
+    align-items: flex-start;
 }
 
-.hp-carousel-btn:hover { background: rgba(196,30,58,.8); }
-.hp-carousel-btn--prev { left: .75rem; }
-.hp-carousel-btn--next { right: .75rem; }
-
-/* Points de pagination */
-.hp-carousel-dots {
-    position: absolute;
-    bottom: .75rem;
-    left: 50%;
-    transform: translateX(-50%);
-    display: flex;
-    gap: .4rem;
-    z-index: 10;
-}
-
-.hp-carousel-dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: rgba(255,255,255,.4);
-    border: none;
-    cursor: pointer;
-    padding: 0;
-    transition: background .2s, transform .2s;
-}
-
-.hp-carousel-dot--active {
+.hp-affiche-bullet {
+    width: 12px;
+    height: 12px;
     background: var(--primary-color);
-    transform: scale(1.3);
+    flex: none;
+    margin-top: .5em;
 }
 
-/* Compat hero existant (utilisé dans .hp-hero-content etc.) */
-.hp-hero {
-    position: relative;
-    overflow: hidden;
-    background: #111;
-    margin-bottom: 0;
-    margin-left: -1rem;
-    margin-right: -1rem;
-}
-
-.hp-hero-img {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-@media (min-width: 641px) {
-    .hp-hero { min-height: 440px; }
-    .hp-hero-img {
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        object-fit: contain;
-        object-position: center;
-    }
-}
-
-.hp-hero-overlay {
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(to top, rgba(0,0,0,.80) 0%, rgba(0,0,0,.50) 28%, rgba(0,0,0,.10) 60%, transparent 100%);
-}
-
-.hp-hero-content {
-    position: absolute;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    z-index: 1;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
-    padding: 2rem;
-    box-sizing: border-box;
-}
-
-@media (min-width: 641px) {
-    .hp-hero-content {
-        position: relative;
-        min-height: 360px;
-    }
-}
-
-.hp-alaune {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    margin-bottom: 0.75rem;
-}
-
-.hp-alaune-dot {
-    width: 10px;
-    height: 10px;
-    border-radius: 50%;
-    background: var(--primary-color);
-    flex-shrink: 0;
-}
-
-.hp-alaune-label {
-    color: #fff;
-    font-size: 14px;
+.hp-affiche-second-title {
+    font-family: 'Oswald', sans-serif;
     font-weight: 700;
     text-transform: uppercase;
-    letter-spacing: 1.5px;
-}
-
-.hp-hero-meta {
-    display: flex;
-    gap: 0.4rem;
-    flex-wrap: wrap;
-    margin-bottom: 0.75rem;
-}
-
-.hp-badge-type {
-    background: var(--primary-color);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 700;
-    text-transform: uppercase;
-    padding: 0.2rem 0.5rem;
-}
-
-.hp-badge-cat {
-    background: rgba(255,255,255,0.15);
-    color: #fff;
-    font-size: 14px;
-    font-weight: 600;
-    text-transform: uppercase;
-    padding: 0.2rem 0.5rem;
-}
-
-.hp-badge-cat:hover {
-    background: rgba(255,255,255,0.3);
-    text-decoration: none;
-    color: #fff;
-}
-
-.hp-hero-title {
-    font-family: var(--font-heading);
-    font-size: 34px;
-    color: #fff;
-    line-height: 1.2;
+    font-size: clamp(19px, 2vw, 24px);
+    line-height: 1.12;
     margin: 0;
 }
 
-.hp-hero-title a { color: #fff; }
-.hp-hero-title a:hover { text-decoration: underline; }
+.hp-affiche-second-title a { color: #000; }
+.hp-affiche-second-title a:hover { color: var(--primary-color); text-decoration: none; }
+
+@media (max-width: 640px) {
+    .hp-affiche { padding: 1.4rem 1rem 0; }
+    .hp-affiche-stamp { position: static; display: inline-block; transform: rotate(-3deg); margin-bottom: .8rem; }
+    .hp-affiche-second { grid-template-columns: 1fr; gap: 1rem; }
+}
 
 /* ----------------------------------------------------------
    MINI CARTES TEXTE (3 sous le hero)
@@ -876,7 +742,6 @@
     .hp-card-cat,
     .hp-reseau-meta .hp-badge-site,
     .hp-reseau-meta .hp-card-cat { font-size: 14px; }
-    .hp-hero-title { font-size: 26px; }
     .hp-col-title { font-size: 18px; }
 }
 </style>
@@ -885,48 +750,33 @@
 {% block full_content %}
 
 <!-- ============================================================
-     CARROUSEL HERO — full width, hors du grid
+     UNE « L'AFFICHE » — placard typographique (piste 01)
      ============================================================ -->
 {% if carousel_articles %}
-<section class="hp-carousel" aria-label="Articles à la une">
-    <div class="hp-carousel-track" id="hp-carousel-track">
-        {% for article in carousel_articles %}
-        <div class="hp-carousel-slide{% if forloop.first %} hp-carousel-slide--active{% endif %}" aria-hidden="{% if not forloop.first %}true{% else %}false{% endif %}">
-            {% if article.any_image_url %}
-            <img class="hp-carousel-img" src="{{ article.any_image_url }}" alt="{{ article.title }}">
-            {% else %}
-            <div class="hp-carousel-img hp-carousel-img--empty"></div>
-            {% endif %}
-            <div class="hp-hero-overlay"></div>
-            <div class="hp-hero-content">
-                <div class="hp-alaune">
-                    <span class="hp-alaune-dot"></span>
-                    <span class="hp-alaune-label">À la une</span>
-                </div>
-                <div class="hp-hero-meta">
-                    {% for cat in article.cms_categories.all|slice:":2" %}
-                    <a href="{{ cat.get_absolute_url }}" class="hp-badge-cat">{{ cat.name }}</a>
-                    {% endfor %}
-                </div>
-                {% if forloop.first %}
-                <h1 class="hp-hero-title">
-                    <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                </h1>
-                {% else %}
-                <h2 class="hp-hero-title">
-                    <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
-                </h2>
-                {% endif %}
-            </div>
-        </div>
+<section class="hp-affiche" aria-label="Articles à la une">
+    {% with une=carousel_articles.0 %}
+    <div class="hp-affiche-main">
+        <div class="hp-affiche-stamp">À la une</div>
+        {% for cat in une.cms_categories.all|slice:":1" %}
+        <a href="{{ cat.get_absolute_url }}" class="hp-affiche-cat">{{ cat.name }}</a>
         {% endfor %}
+        <h1 class="hp-affiche-title">
+            <a href="{{ une.get_absolute_url }}">{{ une.title }}</a>
+        </h1>
+        {% if une.meta_description %}
+        <p class="hp-affiche-chapo">{{ une.meta_description|truncatechars:180 }}</p>
+        {% endif %}
     </div>
+    {% endwith %}
     {% if carousel_articles|length > 1 %}
-    <button class="hp-carousel-btn hp-carousel-btn--prev" id="hp-prev" aria-label="Précédent">&#8249;</button>
-    <button class="hp-carousel-btn hp-carousel-btn--next" id="hp-next" aria-label="Suivant">&#8250;</button>
-    <div class="hp-carousel-dots" id="hp-carousel-dots">
-        {% for article in carousel_articles %}
-        <button class="hp-carousel-dot{% if forloop.first %} hp-carousel-dot--active{% endif %}" data-index="{{ forloop.counter0 }}" aria-label="Article {{ forloop.counter }}"></button>
+    <div class="hp-affiche-second">
+        {% for article in carousel_articles|slice:"1:3" %}
+        <div class="hp-affiche-second-item">
+            <span class="hp-affiche-bullet" aria-hidden="true"></span>
+            <h2 class="hp-affiche-second-title">
+                <a href="{{ article.get_absolute_url }}">{{ article.title }}</a>
+            </h2>
+        </div>
         {% endfor %}
     </div>
     {% endif %}
@@ -1075,52 +925,3 @@
 </div>
 
 {% endblock full_content %}
-
-{% block extra_js %}
-{% if carousel_articles|length > 1 %}
-<script>
-(function() {
-    var track = document.getElementById('hp-carousel-track');
-    if (!track) return;
-    var slides = track.querySelectorAll('.hp-carousel-slide');
-    var dots   = document.querySelectorAll('.hp-carousel-dot');
-    var prev   = document.getElementById('hp-prev');
-    var next   = document.getElementById('hp-next');
-    var total  = slides.length;
-    var current = 0;
-    var timer;
-
-    function goTo(idx) {
-        slides[current].classList.remove('hp-carousel-slide--active');
-        slides[current].setAttribute('aria-hidden', 'true');
-        if (dots[current]) dots[current].classList.remove('hp-carousel-dot--active');
-        current = (idx + total) % total;
-        slides[current].classList.add('hp-carousel-slide--active');
-        slides[current].setAttribute('aria-hidden', 'false');
-        if (dots[current]) dots[current].classList.add('hp-carousel-dot--active');
-    }
-
-    function startAuto() {
-        timer = setInterval(function() { goTo(current + 1); }, 5000);
-    }
-
-    function resetAuto() {
-        clearInterval(timer);
-        startAuto();
-    }
-
-    if (prev) prev.addEventListener('click', function() { goTo(current - 1); resetAuto(); });
-    if (next) next.addEventListener('click', function() { goTo(current + 1); resetAuto(); });
-
-    dots.forEach(function(dot) {
-        dot.addEventListener('click', function() {
-            goTo(parseInt(dot.getAttribute('data-index'), 10));
-            resetAuto();
-        });
-    });
-
-    startAuto();
-})();
-</script>
-{% endif %}
-{% endblock extra_js %}
