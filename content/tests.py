@@ -11524,6 +11524,19 @@ class RetoursStucsTest(TestCase):
         self.assertNotIn('class="une-laterale"',
                          self.client.get('/categorie/reflexions/').content.decode())
 
+    def test_boutique_du_stucs_entre_le_premier_et_le_deuxieme_bloc(self):
+        """Arnaud, 23/11/2026 : bloc « Boutique du STUCS » (HelloAsso) sous
+        « Nous rejoindre », sur le seul site du STUCS."""
+        html = self._accueil().content.decode()
+        self.assertIn('/boutiques/merch-stucs', html)
+        colonne = html[html.index('<!-- Nous rejoindre -->'):]
+        self.assertLess(colonne.index('<!-- Boutique du STUCS -->'),
+                        colonne.index('<!-- Inscription newsletter -->'))
+        self.assertLess(colonne.index('<!-- Nous rejoindre -->'),
+                        colonne.index('<!-- Boutique du STUCS -->'))
+        make_site(slug='education', name='CNT-SO Éducation', site_type='sectoral')
+        self.assertNotContains(self.client.get('/education/'), 'Boutique du STUCS')
+
     def test_la_banque_d_images_peut_etre_masquee(self):
         make_cms_category(name="Banque d'images", slug='banque-dimage', section_slug='principal')
         self.assertContains(self._accueil(), "Notre banque d'images")

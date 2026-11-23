@@ -10,8 +10,18 @@
     <p style="color:#fff;font-size: var(--texte-courant);line-height:1.5;margin-bottom:.85rem;">Une question, un conflit au travail, l'envie de s'organiser&nbsp;? Écrivez-nous, nous vous orienterons vers le bon syndicat.</p>
     {% endif %}
     <a href="{{ rejoindre_url|default:site.get_rejoindre_url }}"
-       style="display:block;padding:.6rem;background:#fff;color:var(--primary-color);font-weight:700;font-size: var(--texte-courant);font-family:var(--font-body);text-align:center;text-decoration:none;">
+       style="display:block;padding:.6rem;background:var(--dark-bg);color:#fff;font-weight:700;font-size: var(--texte-courant);font-family:var(--font-body);text-align:center;text-decoration:none;">
         Nous contacter{% if site.peut_adherer %} / Adhérer{% endif %}
+    </a>
+</div>
+{% endif %}
+
+{% if site.slug == 'stucs' %}
+<!-- Boutique du STUCS -->
+<div style="background:var(--dark-bg);padding:1.25rem;text-align:center;margin-top:1rem;">
+    <a href="https://www.helloasso.com/associations/syndicat-des-travailleurs-unis-de-la-culture-et-du-spectacle/boutiques/merch-stucs" target="_blank" rel="noopener noreferrer"
+       style="display:block;padding:.75rem;background:var(--primary-color);color:#fff;font-weight:700;font-size: var(--texte-courant);font-family:var(--font-body);text-align:center;text-decoration:none;">
+        Boutique du STUCS<span class="sr-only"> (ouvre un autre site dans un nouvel onglet)</span>
     </a>
 </div>
 {% endif %}
