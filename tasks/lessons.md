@@ -798,3 +798,9 @@ Pour une redirection vers un article, `page.get_url()` rend le chemin de l'arbre
 (`/article/<slug>/`) : la 301 du doublon Perrache a abouti, mais par deux sauts et sur une
 adresse secondaire. Utiliser `get_absolute_url()` (ou écrire l'adresse publique en dur),
 et SUIVRE la redirection avec `curl -sL` dans la simulation, avant d'écrire.
+
+## Ne pas inventer de texte éditorial (23/11/2026)
+
+Pour le bloc « Boutique du STUCS », j'avais ajouté une phrase d'accroche de mon cru :
+Arnaud voulait seulement le titre demandé. Quand un bloc est demandé avec un intitulé,
+mettre ce texte-là et rien d'autre ; proposer une accroche plutôt que l'écrire.
