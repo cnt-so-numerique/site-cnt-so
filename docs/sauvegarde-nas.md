@@ -14,7 +14,7 @@ Un timer systemd (`pg-backup.timer`, **3h30**) exécute `/usr/local/bin/pg_backu
 
 | Sous-dossier | Contenu | Méthode |
 |---|---|---|
-| `postgres/` | dumps quotidiens des 3 bases (cntso + adhesion + timetrack, cluster dédié :5433), rétention 14 j | `pg_dump -Fc` |
+| `postgres/` | dumps quotidiens des 3 bases (cntso + adhesion + timetrack, cluster dédié :5433), rétention 3 j sur le serveur (26/11/2026) | `pg_dump -Fc` |
 | `media-cntso/` | miroir des uploads du site (≈ 7,5 Go) | liens durs (`rsync --link-dest`, coût disque ≈ 0) |
 | `media-cnt-adhesion/` | miroir des uploads adhésion (logos, relevés fiscaux) | idem |
 | `secrets/` | `.env` adhésion + `local_settings.py` site + `.env` site (clés API OVH) + `timetrack.env` + `letsencrypt.tar.gz` (certificats TLS), **chiffrés GPG AES-256** ; plus `config-serveur.tar.gz` en clair (vhosts nginx, supervisor, timers systemd, site statique quiz-syntec — aucun secret) | passphrase : `/root/.backup_env_pass` (root only) + gestionnaire de mots de passe d'Arnaud |
@@ -29,7 +29,7 @@ Un timer systemd (`pg-backup.timer`, **3h30**) exécute `/usr/local/bin/pg_backu
   `restrict,command="/usr/bin/rrsync -ro /var/backups/cnt"` — lecture seule sur le
   staging uniquement, pas de shell, pas de forwarding.
 - **Destination** : `/volume2/sauvegardes-cnt/` (volume2 **chiffré**) :
-  - `postgres/` : accumulation des dumps, purge à 60 j (le serveur ne garde que 14 j) ;
+  - `postgres/` : accumulation des dumps, purge à 60 j (le serveur ne garde que 3 j) ;
   - `media/` : miroir du media du site (`--exclude=matomo/tmp`) ;
   - `media-adhesion/` : miroir du media adhésion ;
   - `secrets/` : copies chiffrées ;
