@@ -19,7 +19,7 @@ python manage.py fix_cms_sessions --dry-run  # vérifier les sessions à corrige
 python manage.py fix_cms_sessions            # corriger les sessions avec site_id obsolète
 ```
 
-Déploiement prod : voir `!DEPLOIEMENT.md` (serveur `debian@51.91.242.64`, `/var/www/cntso/`, supervisor service `cntso`).
+Déploiement prod : `scripts/deployer.sh` (voir `!DEPLOIEMENT.md`). Since 29/11/2026 the site runs in a rootless Podman container (`cntso-web`, user `cntso`, `/srv/cntso`) behind Caddy; deploy goes over Tailscale to the forced-command account `cntso`. Server-side config lives in the private infra repo (cnt-adhesion `deploy/podman-site/`).
 
 ## Architecture overview
 

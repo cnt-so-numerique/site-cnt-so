@@ -5,7 +5,8 @@
 #             et le mot de passe du rôle PostgreSQL cntso, jamais dans ce fichier :
 #             soit la variable PGPASSWORD_PROD, soit une ligne dans ~/.pgpass (chmod 600) :
 #             127.0.0.1:5433:cntso:cntso:<mot de passe>
-#             Il se lit sur le serveur, dans /var/www/cntso/cntso/local_settings.py.
+#             Il se lit sur le serveur, dans /srv/cntso/config/local_settings.py
+#             (fichier de l'utilisateur cntso : sudo cat).
 #
 # Tables synchronisées :
 #   cms_cmscategory              — catégories (DELETE + INSERT)
@@ -19,7 +20,9 @@
 set -euo pipefail
 
 PROD_HOST="debian@100.123.242.42"
-SSH_KEY="${HOME}/.ssh/id_ed25519"
+# Clé par défaut de ~/.ssh/config (depuis le 29/11/2026 ; l'ancienne
+# id_ed25519 n'ouvre plus le serveur).
+SSH_KEY="${HOME}/.ssh/id_ed25519_2026"
 TUNNEL_PORT=5433
 PGUSER="cntso"
 PGDB="cntso"
