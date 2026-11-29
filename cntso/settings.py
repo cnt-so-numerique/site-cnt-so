@@ -309,7 +309,10 @@ MAIN_SITE_BASE_URL = _os.environ.get('MAIN_SITE_BASE_URL', WAGTAILADMIN_BASE_URL
 # (groupe redacteur_en_chef, dont le compte partagé `media`), facultative pour
 # les autres rédacteurs.
 # 'tous' : obligatoire pour tout compte qui entre dans /cms/.
-DOUBLE_AUTH_OBLIGATOIRE = 'chefs'
+# 'tous' depuis le 29/11/2026 : les rédacteurs régionaux lisent les messages de
+# contact et la liste des abonnés de leur syndicat. Un mot de passe volé ou
+# réutilisé ne doit pas suffire à les emporter.
+DOUBLE_AUTH_OBLIGATOIRE = 'tous'
 # Pendant les tests : 'personne'. Une centaine de tests connectent un
 # superutilisateur pour tout autre chose ; ceux de la double authentification
 # remettent le réglage de prod (cms/tests_double_auth.py). Refusé hors DEBUG.
