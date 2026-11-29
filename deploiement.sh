@@ -64,16 +64,16 @@ if [ "$taille" -lt 1000000 ]; then
 fi
 
 # Rotation : une sauvegarde complète par déploiement, jamais supprimée, gardait
-# indéfiniment ce que la purge RGPD efface de la base (audit du 28/10/2026). On
-# retire celles de plus de 30 jours, en gardant TOUJOURS les 10 dernières.
-# Seules les sauvegardes AUTOMATIQUES de ce script (`cntso-AAAAMMJJ-HHMM`) sont
-# concernées : celles qu'on nomme à la main avant une opération délicate
-# (`cntso-avant-…`) ne partent jamais seules (Arnaud, 28/10/2026).
-ls -1t ~/cntso-[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9]-[0-9][0-9][0-9][0-9].sql.gz \
-        | tail -n +11 | while read -r vieille; do
-    if [ -n "$(find "$vieille" -mtime +30)" ]; then
-        rm -f -- "$vieille" && echo "   rotation : $(basename "$vieille") supprimée"
-    fi
+# indéfiniment ce que la purge RGPD efface de la base (audit du 28/10/2026).
+#
+# Trois jours, et TOUTES les sauvegardes, y compris celles nommées à la main
+# (`cntso-avant-…`) : épargnées jusqu'ici, 59 s'étaient accumulées depuis
+# août (26/11/2026). L'historique est gardé ailleurs ; ici, il suffit de
+# pouvoir défaire le déploiement du jour. Celle qu'on vient de faire n'a pas
+# trois jours : elle reste toujours.
+find ~ -maxdepth 1 -name 'cntso-*.sql.gz' -mtime +3 -print0 \
+        | while IFS= read -r -d '' vieille; do
+    rm -f -- "$vieille" && echo "   rotation : $(basename "$vieille") supprimée"
 done
 
 echo "═══ 3. Code ═══"
