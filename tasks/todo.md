@@ -41,7 +41,8 @@ par adresse (api-adresse.data.gouv.fr) puis ajustement à la souris.
       contenu piégé `<img src=x onerror=…>` non interprété — tests validés par mutation
 - [x] Vérification navigateur en local : filtre, bulles, géocodage, déplacement du point
 - [x] Suite complète verte (1 773 tests)
-- [ ] Commit + déploiement (migration `cms.0052_implantation`), puis ajouter les personnes au groupe dans /cms/users/
+- [x] Commit + déploiement (0455d9e, migration `cms.0052_implantation` appliquée le 19/11/2026)
+- [ ] Ajouter les personnes au groupe « Carte des implantations » dans /cms/users/
 
 ## Points d'attention
 - Données sensibles (lieux, noms, téléphones) : uniquement derrière /cms/ (connexion +
@@ -339,5 +340,5 @@ Facebook (oEmbed sous clé Meta depuis 2020), le lien était refusé à l'enregi
 - [x] `cms/tests_embeds.py` (15 tests, sans réseau, validés par mutation) ; suite complète verte
 - [x] Lecteur vérifié dans un navigateur (vidéo publique de la page Facebook officielle)
 - [ ] Essayer le lien réel du collègue (liens courts non vérifiés contre le vrai Facebook)
-- [ ] Commit + déploiement (aucune migration)
+- [x] Commit + déploiement (0661ea1, 19/11/2026) ; finder actif en prod, vérifié sur le serveur
 - Limite : seules les vidéos publiques s'affichent ; le cadre dépose les cookies Facebook
