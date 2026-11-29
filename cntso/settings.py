@@ -184,6 +184,16 @@ USE_TZ = True
 
 STATIC_URL = 'static/'
 STATIC_ROOT = BASE_DIR / 'staticfiles'
+# Dans l'image de production (Dockerfile : STATIQUES_MANIFESTE=1), les fichiers
+# statiques portent une empreinte et sont servis compressés par WhiteNoise.
+# Le réglage était dans local_settings.py du serveur ; il doit valoir AUSSI au
+# moment de construire l'image (collectstatic), où local_settings n'existe pas :
+# sinon les pages chercheraient des noms à empreinte jamais produits.
+if _os.environ.get('STATIQUES_MANIFESTE') == '1':
+    STORAGES = {
+        'staticfiles': {'BACKEND': 'whitenoise.storage.CompressedManifestStaticFilesStorage'},
+        'default': {'BACKEND': 'django.core.files.storage.FileSystemStorage'},
+    }
 STATICFILES_DIRS = [BASE_DIR / 'static']
 
 # Media files (uploads)

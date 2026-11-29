@@ -1,0 +1,21 @@
+# Liste BLANCHE : rien n'entre dans l'image sauf ce qui est nommé ci-dessous.
+# Le dossier du serveur contient media/ (9 Go d'envois des rédacteurs),
+# archive-wp/, legacy/, sauvegardes/ (dumps de la base), et surtout
+# cntso/local_settings.py et .env : mots de passe de la base, du SMTP, clés OVH
+# et hCaptcha. Une image se copie et se garde en cache : un secret qui y entre
+# n'en ressort plus. local_settings.py est MONTÉ au lancement, en lecture seule.
+*
+!cms/
+!cntso/
+!content/
+!templates/
+!static/
+!manage.py
+!requirements.txt
+
+**/__pycache__
+**/*.pyc
+**/*.sqlite3
+**/.env
+cntso/local_settings.py
+cntso/local_settings.py.*
