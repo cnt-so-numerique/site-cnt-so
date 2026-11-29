@@ -1,91 +1,51 @@
 # Déploiement CNT-SO — Fiche récap
 
-## Problème SSH habituel
+*Depuis le 29/11/2026, le site tourne dans un conteneur Podman **sans root**,
+sous son propre utilisateur système `cntso`. La configuration du serveur
+(conteneur, Caddy, installation) est tenue dans le dépôt d'infrastructure
+privé, `deploy/podman-site/` et `docs/caddy-podman.md`.*
 
-La clé SSH a une passphrase. Elle doit être déverrouillée **une fois par session de travail**.
+## Déployer
+
+Depuis le poste, dans ce dépôt, sur `main`, l'arbre propre, **Tailscale allumé** :
 
 ```bash
-ssh-add ~/.ssh/id_ed25519
-# → entre ta passphrase → actif jusqu'à fermeture du terminal
+scripts/deployer.sh                 # tests, poussée vers les DEUX dépôts, livraison
+scripts/deployer.sh --verifier      # dit ce qui serait fait, ne fait rien
+scripts/deployer.sh --sans-tests    # la CI vient de passer
 ```
 
-Vérification :
+Le code part en « git bundle » vers le compte `cntso` du serveur, dont la clé
+ne peut lancer **qu'une** commande, le déploiement. Le serveur enchaîne et
+s'arrête à la première erreur :
+
+1. sauvegarde de la base, **chiffrée** (3 jours sur le serveur) ;
+2. construction de l'image : dépendances (`requirements.txt`) et
+   `collectstatic` y sont faits, on ne peut plus les oublier ;
+3. migrations, puis `check --deploy` ;
+4. mise en service, et **retour automatique** à la version d'avant si le site
+   ne répond pas.
+
+Puis le script vérifie que les pages répondent.
+
+**Pousser sur les deux dépôts**, `cnt` (organisation) et `origin` (personnel) :
+le script le fait et vérifie qu'ils sont au même commit (une poussée sur un
+seul avait laissé l'autre en retard le 14/11/2026).
+
+Revenir en arrière (les trois dernières images sont gardées) :
+
 ```bash
-ssh -T git@github.com
-# → "Hi arnaud2riviere! You've successfully authenticated"
+ssh cntso@100.123.242.42 images
+ssh cntso@100.123.242.42 retour <révision>
 ```
 
----
+Journal Django du site (lecture seule, depuis le dépôt cnt-adhesion) :
+`scripts/journaux-prod.sh site-fin 100`, ou `site "motif"`.
 
-## Workflow complet de déploiement
+`fix_cms_sessions` (ancienne étape manuelle) se lance dans le conteneur :
 
-### 1. Déverrouiller la clé (si pas encore fait)
 ```bash
-ssh-add ~/.ssh/id_ed25519
-```
-
-### 2. Pusher le code depuis la machine locale
-```bash
-cd "/home/arnaud/PycharmProjects/site cnt"
-git push cnt main
-git push origin main
-```
-
-**Pousser sur les deux.** `cnt` (`cnt-so-numerique/site-cnt-so`) et `origin`
-(`arnaud2riviere/site-cnt`) sont **deux dépôts distincts** (identifiants GitHub
-différents, vérifié le 14/11/2026 : une poussée sur `cnt` seul a laissé
-`origin` un commit en retard). Le serveur tire `origin` : sans la seconde
-poussée, son `git pull` ne voit rien de nouveau.
-
-⚠️ Un `git pull` lancé juste après la poussée peut ne pas encore voir le
-nouveau commit, et répondre sans rien signaler. Constaté le 14/09/2026 : il a
-fallu le relancer. D'où l'étape 4.
-
-### 3. Déployer sur le serveur
-```bash
-ssh debian@51.91.242.64
-```
-
-Une fois connecté au serveur :
-```bash
-cd /var/www/cntso
-sudo -u postgres pg_dump cntso | gzip > ~/cntso-$(date +%Y%m%d-%H%M).sql.gz
-git pull --ff-only
-source venv/bin/activate
-pip install -r requirements.txt
-pip check
-python manage.py migrate
-python manage.py collectstatic --noinput
-python manage.py fix_cms_sessions --dry-run   # puis sans --dry-run si besoin
-sudo supervisorctl restart cntso
-```
-
-`pip install -r requirements.txt` à **chaque** déploiement, même sans
-dépendance changée à sa connaissance : il ne fait rien si tout est à jour. Le
-`git pull` change `requirements.txt` sans rien installer ; une mise à jour de
-sécurité (soupsieve 4.1, 13/11/2026) poussée et « déployée » sans cette ligne
-laisserait l'ancienne version vulnérable tourner en production, CI au vert.
-`pip check` doit répondre « No broken requirements found ».
-
-### 4. Vérifier que c'est bien le bon commit qui tourne
-```bash
-git rev-parse --short HEAD          # sur le serveur
-git rev-parse --short HEAD          # en local : les deux doivent être égaux
-```
-
-Un `git pull` sans erreur ne prouve rien : il peut ne pas avoir vu la poussée.
-Seule la comparaison des deux commits dit que la production tourne sur le code
-voulu. S'ils diffèrent : relancer `git pull --ff-only`, puis `pip install -r
-requirements.txt`, `migrate` et le redémarrage.
-
-⚠️ **La sauvegarde doit passer par `sudo -u postgres`.** La base appartient au
-rôle `cntso` ; un `pg_dump cntso` lancé tel quel par l'utilisateur `debian`
-échoue avec « role "debian" does not exist » — et si la sortie est redirigée
-vers un `gzip`, l'échec est **silencieux** : on obtient un fichier de 20 octets
-qui ressemble à une sauvegarde et n'en est pas (constaté le 26/08/2026).
-Toujours vérifier la taille : un dump complet pèse une dizaine de Mo.
-```bash
-ls -lh ~/cntso-*.sql.gz | tail -1     # ~10 Mo attendu, pas 20 octets
+ssh -t debian@100.123.242.42 "sudo -u cntso XDG_RUNTIME_DIR=/run/user/1101 podman exec cntso-web python manage.py fix_cms_sessions --dry-run"
 ```
 
 ### Vérifier qu'une sauvegarde se restaure vraiment
@@ -95,9 +55,12 @@ fait sur une base jetable, sans jamais toucher `cntso`. Faite le 27/08/2026 :
 88 tables des deux côtés, les 13 tables essentielles au nombre de lignes près,
 et Django tourne dessus sans écart de schéma.
 
+Les sauvegardes sont **chiffrées** : les déchiffrer sur le poste qui détient la
+clé « Sauvegardes CNT-SO », puis les recharger dans une base jetable.
+
 ```bash
 sudo -u postgres createdb cntso_verif
-zcat ~/cntso-AAAAMMJJ-HHMM.sql.gz | sudo -u postgres psql -q cntso_verif
+sudo -u postgres psql -q cntso_verif < cntso.sql      # dump déchiffré, copié sur le serveur
 
 # Comparer quelques tables entre la vivante et la restaurée
 for t in cms_articlepage cms_sectionpage wagtailcore_page auth_user; do
@@ -108,7 +71,7 @@ done
 # Preuve de bout en bout : Django lit-il vraiment cette base ?
 sudo -u postgres psql -q -c "GRANT ALL ON DATABASE cntso_verif TO cntso;"
 sudo -u postgres psql -q cntso_verif -c "GRANT ALL ON ALL TABLES IN SCHEMA public TO cntso; GRANT ALL ON ALL SEQUENCES IN SCHEMA public TO cntso;"
-cd /var/www/cntso && venv/bin/python - <<'EOF'
+sudo -u cntso XDG_RUNTIME_DIR=/run/user/1101 podman exec -i cntso-web python - <<'EOF'
 import os, django
 os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'cntso.settings')
 django.setup()
@@ -128,30 +91,23 @@ sudo -u postgres dropdb cntso_verif      # NE PAS OUBLIER
 contre 75 le 27/08) : c'est normal, un rechargement à neuf n'a ni tuples morts
 ni index fragmentés. **Comparer les nombres de lignes, pas les tailles.**
 
-### 4. Vérifier que le site répond
-```bash
-sudo supervisorctl status cntso
-# → cntso   RUNNING   pid XXXXX, uptime ...
-```
-
----
-
 ## Infos serveur
 
-| Élément         | Valeur                                          |
-|-----------------|-------------------------------------------------|
-| Serveur         | `debian@51.91.242.64`                           |
-| URL actuelle    | `https://newsite.cnt-so.org`                    |
-| Dossier site    | `/var/www/cntso/`                               |
-| Remote GitHub   | `https://github.com/cnt-so-numerique/site-cnt-so.git` |
-| Process manager | `supervisor` (pas systemctl)                    |
-| Service         | `cntso`                                         |
-| Web server      | nginx (reverse proxy)                           |
-| Socket          | `/var/www/cntso/cntso.sock`                     |
+| Élément | Valeur |
+|---|---|
+| Accès | par Tailscale seulement (`ssh debian@100.123.242.42`, `sudo` avec mot de passe) |
+| Application | conteneur `cntso-web` (pod `cntso`), utilisateur `cntso` |
+| Fichiers | `/srv/cntso` : `config/` (secrets), `media/`, `logs/`, `sauvegardes/` |
+| Frontal | Caddy (certificats automatiques) |
+| Socket | `/run/cntso/gunicorn.sock` |
+| Remote GitHub | `https://github.com/cnt-so-numerique/site-cnt-so.git` (+ `origin`, personnel) |
 
 ---
 
 ## ⚠️ Bascule DNS cnt-so.org → nouveau site (état vérifié le 2026-09-02)
+
+*Historique (septembre 2026), d'avant Caddy et les conteneurs : les chemins
+et les commandes nginx qui suivent ne s'appliquent plus.*
 
 ### 🔴 L'ancien site est TOMBÉ — la bascule n'est plus une amélioration
 
@@ -336,55 +292,20 @@ curl -s https://cnt-so.org/sitemap.xml | grep -c "<loc>"               # ~816
 Note : les redirections WordPress (`/YYYY/MM/slug/`) sont déjà gérées côté Django
 par `WordPressRedirectView`.
 
-## Commandes supervisor utiles
+## Le conteneur au quotidien
+
+Sur le serveur (`ssh -t debian@100.123.242.42`, `sudo` demande le mot de passe) :
 
 ```bash
-sudo supervisorctl status          # état de tous les services
-sudo supervisorctl restart cntso   # redémarrer le site
-sudo supervisorctl stop cntso      # arrêter
-sudo supervisorctl start cntso     # démarrer
+C="sudo -u cntso XDG_RUNTIME_DIR=/run/user/1101"
+$C systemctl --user status cntso-web            # état
+$C systemctl --user restart cntso-web           # redémarrer
+$C journalctl --user -u cntso-web -n 100        # journal de gunicorn
+$C podman exec -it cntso-web python manage.py shell   # console Django
 ```
 
-## Logs en cas de problème
-
-```bash
-# Log gunicorn (stdout + stderr redirigés)
-sudo tail -f /var/log/cntso.log
-
-# Logs nginx
-sudo tail -f /var/log/nginx/error.log
-
-# Logs supervisor (événements start/stop/crash)
-sudo journalctl -u supervisor --since '10 minutes ago' --no-pager
-```
-
----
-
-## Problèmes connus et solutions
-
-### 502 Bad Gateway après restart — socket "Permission denied"
-
-**Cause** : gunicorn tourne en `user=www-data` mais le répertoire `/var/www/cntso/` est
-owned by `debian`. www-data ne peut pas créer le socket → crash en boucle.
-
-**Fix déjà appliqué** : le supervisor config est `user=debian`.
-Config : `/etc/supervisor/conf.d/cntso.conf`
-
-Si le bug revient (ex. après update de la config) :
-```bash
-sudo bash -c "sed -i 's/^user=www-data/user=debian/' /etc/supervisor/conf.d/cntso.conf"
-sudo supervisorctl reread && sudo supervisorctl update && sudo supervisorctl restart cntso
-```
-
-### Vieux processus gunicorn en daemon (orphelins)
-
-Si le site sert du vieux HTML malgré un restart :
-```bash
-ps aux | grep gunicorn | grep daemon   # chercher d'anciens processus --daemon
-# Si trouvés, noter les PIDs et les tuer :
-kill <PID1> <PID2> ...
-sudo supervisorctl restart cntso
-```
+Les anciens pièges de supervisor (socket refusé à `www-data`, gunicorn
+orphelins) ont disparu avec lui.
 
 ---
 
@@ -397,23 +318,21 @@ Le code (middleware `SectionDomainMiddleware`, SEO par hôte) est déployé et
 
 1. **DNS** (zone cnt-so.org chez OVH) : enregistrement `A` → `51.91.242.64`
    (ou CNAME vers le nom du serveur). Attendre la propagation (`dig +short stucs.cnt-so.org`).
-2. **nginx** : ajouter le nom au `server_name` du vhost cntso (bloc 80 ET 443).
-3. **certbot** : étendre le certificat existant en repassant **tous** les noms :
-   `sudo certbot --nginx --cert-name newsite.cnt-so.org --expand -n -d newsite.cnt-so.org -d <tous les domaines déjà couverts> -d nouveau.cnt-so.org`
-   (lister l'existant avec `sudo certbot certificates`).
-   ⚠️ Ne jamais faire `certbot --nginx -d nouveau.cnt-so.org` seul : ça crée un
-   certificat isolé qui **remplace** le cert multi-noms dans le vhost et casse
-   le HTTPS de tous les autres domaines (incident du 2026-07-17).
-4. **Django** : ajouter le domaine à `FEDERATION_DOMAINS` (env supervisor ou
-   local_settings : `FEDERATION_DOMAINS = "stucs.cnt-so.org"` — liste séparée
-   par des virgules), puis `sudo supervisorctl restart cntso`.
-5. **hCaptcha** : ajouter le domaine dans le dashboard hCaptcha (sinon les
+2. **Caddy** : ajouter le nom à la liste du bloc du site dans le Caddyfile
+   (dépôt d'infrastructure, `deploy/caddy/Caddyfile`), le valider puis
+   l'installer (`caddy validate`, `systemctl reload caddy`). Caddy obtient le
+   certificat tout seul : plus de certbot, plus de certificat multi-noms à
+   étendre à la main.
+3. **Django** : ajouter le domaine à `FEDERATION_DOMAINS` dans
+   `/srv/cntso/config/cntso.env` (liste séparée par des virgules), puis
+   redémarrer le conteneur (voir « Le conteneur au quotidien »).
+4. **hCaptcha** : ajouter le domaine dans le dashboard hCaptcha (sinon les
    formulaires contact/newsletter seront rejetés sur ce domaine).
-6. **Activation** : dans /cms/ → Mon syndicat → fiche du syndicat → panneau
+5. **Activation** : dans /cms/ → Mon syndicat → fiche du syndicat → panneau
    « Domaine autonome » (superuser) → renseigner `stucs.cnt-so.org` → Publier.
    Effet immédiat : le domaine sert le sous-site, `cnt-so.org/stucs/…` 301 vers
    le domaine, sitemaps/canonicals séparés.
-7. **Recette** : home, article, catégorie, contact (envoi réel), feed,
+6. **Recette** : home, article, catégorie, contact (envoi réel), feed,
    sitemap.xml, robots.txt, 301 depuis le chemin, /cms/ redirigé vers l'admin
    central.
 
@@ -443,17 +362,15 @@ ni aux paiements.
 
 | Côté | Fichier | Variable |
 |---|---|---|
-| site | `/var/www/cntso/cntso/local_settings.py` | `ADHESION_WEBHOOK_SECRET` |
-| adhésion | `/var/www/cnt-adhesion/.env` | `SITE_PRINCIPAL_WEBHOOK_SECRET` |
+| site | `/srv/cntso/config/local_settings.py` | `ADHESION_WEBHOOK_SECRET` |
+| adhésion | `/srv/adhesion/config/adhesion.env` | `SITE_PRINCIPAL_WEBHOOK_SECRET` |
 
-⚠️ **`local_settings.py` est importé APRÈS `settings.py`** : sa valeur écrase la
-variable d'environnement de supervisor. Une rotation faite dans
-`/etc/supervisor/conf.d/cntso.conf` seul n'aurait donc **aucun effet**. Cette
-copie de supervisor a été retirée le 12/09/2026 : une seule source de vérité.
+⚠️ **`local_settings.py` est importé APRÈS `settings.py`** : sa valeur écrase
+celle de l'environnement. Une seule source de vérité : `local_settings.py`.
 
 **Procédure** (faite le 12/09/2026) : sauvegarder les trois fichiers, générer la
 valeur **sur le serveur** sans jamais l'afficher, l'écrire aux deux endroits,
-`supervisorctl restart cntso cnt-adhesion`, puis vérifier — un appel signé avec
+redémarrer les deux conteneurs (`cntso-web`, `adhesion-web`), puis vérifier — un appel signé avec
 la nouvelle clé doit rendre **200**, un appel mal signé **403**. Sonder avec un
 corps sans clé `newsletter_*` : la réponse est alors `conf: inchangé` et rien
 n'est écrit en base.
