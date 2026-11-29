@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # sync_from_prod.sh — Resynchronise la DB locale (SQLite) depuis la prod (PostgreSQL).
 # Usage: ./sync_from_prod.sh
-# Prérequis : ssh debian@51.91.242.64 sans mot de passe (clé SSH configurée)
+# Prérequis : ssh debian@100.123.242.42 sans mot de passe (clé SSH configurée)
 #             et le mot de passe du rôle PostgreSQL cntso, jamais dans ce fichier :
 #             soit la variable PGPASSWORD_PROD, soit une ligne dans ~/.pgpass (chmod 600) :
 #             127.0.0.1:5433:cntso:cntso:<mot de passe>
@@ -18,7 +18,7 @@
 
 set -euo pipefail
 
-PROD_HOST="debian@51.91.242.64"
+PROD_HOST="debian@100.123.242.42"
 SSH_KEY="${HOME}/.ssh/id_ed25519"
 TUNNEL_PORT=5433
 PGUSER="cntso"
