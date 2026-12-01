@@ -77,7 +77,13 @@ git push origin main 2>&1 | tail -1 || echoue "poussée vers le dépôt personne
 
 etape "4. Livraison au serveur"
 git bundle create - main 2>/dev/null | serveur deployer "$LOCAL" \
-  || echoue "le déploiement s'est arrêté sur le serveur (voir ci-dessus). Tant que « Mise en service » n'est pas passée, l'ancienne version sert toujours."
+  || {
+    # Dire l'état réel, pas le supposer : le 01/12/2026, ce message annonçait
+    # « l'ancienne version sert toujours » sur un site arrêté.
+    EN_SERVICE=$(serveur version 2>/dev/null || echo inconnue)
+    ACCUEIL=$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "https://cnt-so.org/" || true)
+    echoue "le déploiement s'est arrêté sur le serveur (voir ci-dessus). En service : $EN_SERVICE ; accueil : HTTP $ACCUEIL."
+  }
 
 etape "5. Vérification en ligne"
 ECHECS=0
