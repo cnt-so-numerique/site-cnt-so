@@ -804,3 +804,12 @@ et SUIVRE la redirection avec `curl -sL` dans la simulation, avant d'écrire.
 Pour le bloc « Boutique du STUCS », j'avais ajouté une phrase d'accroche de mon cru :
 Arnaud voulait seulement le titre demandé. Quand un bloc est demandé avec un intitulé,
 mettre ce texte-là et rien d'autre ; proposer une accroche plutôt que l'écrire.
+
+## Bug d'affichage : demander ce qui manque avant de corriger (01/12/2026)
+
+« Bug d'affichage de l'encart Suivez-nous » : j'ai corrigé un espacement et un titre
+visibles en local, alors que chez Arnaud les logos ne s'affichaient pas du tout
+(bloqueur de pub : `##.social-icon-link` dans Fanboy Social/Annoyances). Quand le
+rendu local paraît correct, demander navigateur + capture avant de toucher au code,
+et soupçonner un bloqueur dès qu'un élément « social »/« share » disparaît seul.
+Ne jamais nommer une classe `social-*`/`*-share` sans la vérifier contre ces listes.

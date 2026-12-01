@@ -636,6 +636,15 @@ class SocialFieldsTest(TestCase):
         # Quand tous les champs sont vides, le div social n'est pas rendu (CSS seul ne compte pas)
         self.assertNotContains(r, '<div class="social-icons-row">')
 
+    def test_social_icons_class_not_blocked_by_adblockers(self):
+        # Fanboy Social / Annoyances (uBlock, AdBlock…) masquent
+        # `.social-icon-link` : l'encart n'affichait plus que son titre.
+        self.stucs.social_mastodon = 'https://mastodon.social/@stucs'
+        self.stucs.save(update_fields=['social_mastodon'])
+        r = Client().get('/stucs/')
+        self.assertContains(r, 'class="rs-lien si-mastodon"')
+        self.assertNotContains(r, 'social-icon-link')
+
 
 # ── rejoindre_url : toujours la page interne unifiée ──────────────────────────
 
