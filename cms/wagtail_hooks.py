@@ -1911,3 +1911,28 @@ def prevenir_si_absent_du_diaporama_de_la_conf(request, instance):
             f"mais il n'y apparaîtra pas : les articles épinglés dans la fiche "
             f"de la confédération occupent déjà les {len(diaporama_de_la_conf(conf))} places. "
             f"Retirez une épingle de la fiche pour lui faire de la place."))
+
+
+# Types que Caddy sert sous /media/ (Caddyfile, @mediaInattendu). Les autres
+# formats admis à l'envoi (zip, epub, csv, txt, rtf) y répondent 404 : ils
+# restent servis par Django.
+DOCUMENTS_SERVIS_PAR_CADDY = frozenset((
+    'pdf', 'odt', 'ods', 'odp', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx',
+))
+
+
+# order=100 : après check_view_restrictions de Wagtail.
+@hooks.register('before_serve_document', order=100)
+def documents_publics_servis_par_caddy(document, request):
+    """Renvoie vers /media/ plutôt que d'occuper un worker pendant l'envoi.
+
+    Huit workers tués en deux jours (30/11 au 02/12/2026), tous en envoyant un
+    PDF à un lecteur lent : téléchargement coupé, et un worker sur six pris.
+    Jamais pour une collection restreinte : l'adresse directe n'est pas à donner.
+    """
+    nom = document.file.name
+    if (not nom.startswith('documents/')
+            or document.file_extension.lower() not in DOCUMENTS_SERVIS_PAR_CADDY
+            or document.collection.get_view_restrictions().exists()):
+        return None
+    return HttpResponseRedirect(document.file.url)
