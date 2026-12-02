@@ -1,0 +1,37 @@
+# Rappelle, chaque lundi, qu'une demande de mise à jour de Dependabot attend.
+#
+# Dependabot les ouvre sans que personne soit prévenu. Planifié, et non lancé à
+# l'ouverture de la demande : une action lancée par Dependabot n'a pas accès
+# aux secrets, et un rappel hebdomadaire insiste tant que rien n'est fait.
+#
+# Message volontairement neutre (aucun nom de paquet ni de dépôt). L'adresse du
+# sujet ntfy est dans le secret NTFY_URL du dépôt.
+name: Rappel des mises à jour
+
+on:
+  schedule:
+    - cron: '30 7 * * 1'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: read
+
+jobs:
+  rappel:
+    # Le code est poussé sur deux dépôts : un seul rappel suffit, et le secret
+    # reste dans le dépôt privé.
+    if: github.repository == 'arnaud2riviere/site-cnt'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      NTFY_URL: ${{ secrets.NTFY_URL }}
+    steps:
+      - run: |
+          nombre=$(gh pr list --app dependabot --state open --json number --jq length)
+          echo "Demandes ouvertes : $nombre"
+          [ "$nombre" -gt 0 ] || exit 0
+          [ -n "$NTFY_URL" ] || { echo "::error::secret NTFY_URL absent"; exit 1; }
+          curl --fail --silent --show-error --max-time 20 -o /dev/null \
+            -H 'Title: cnt-so : mises a jour' \
+            -d "$nombre demande(s) de mise à jour en attente sur GitHub" "$NTFY_URL"
