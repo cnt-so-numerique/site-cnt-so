@@ -42,3 +42,13 @@ updates:
     directory: /
     schedule:
       interval: monthly
+
+  # L'image de base du Dockerfile est épinglée par empreinte : sans cela, plus
+  # rien ne la fait avancer. La série de Python se décide à la main.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: monthly
+    ignore:
+      - dependency-name: "python"
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
