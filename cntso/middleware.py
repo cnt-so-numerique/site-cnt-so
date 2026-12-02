@@ -390,3 +390,25 @@ class SectionDomainMiddleware:
             return None
         from cms.models import SectionPage
         return SectionPage.objects.filter(pk=found).first()
+
+
+class HeadSansCorps:
+    """Une réponse à HEAD n'a pas de corps : le retirer avant gunicorn.
+
+    Django le laisse et gunicorn le jette, en écrivant un avertissement par
+    requête : toutes les cinq minutes avec la sonde UptimeRobot, le journal se
+    remplissait. Les en-têtes (Content-Length compris) restent ceux du GET.
+    En tête de MIDDLEWARE, pour passer après tous les autres.
+    """
+
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        response = self.get_response(request)
+        if request.method == 'HEAD':
+            if response.streaming:
+                response.streaming_content = []
+            else:
+                response.content = b''
+        return response

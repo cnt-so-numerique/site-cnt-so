@@ -85,6 +85,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'cntso.middleware.HeadSansCorps',
     'django.middleware.security.SecurityMiddleware',
     'cntso.middleware.ContentSecurityPolicyMiddleware',
     'cntso.middleware.BasicAuthMiddleware',
