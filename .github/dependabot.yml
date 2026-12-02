@@ -37,6 +37,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "draftjs_exporter"
         update-types: ["version-update:semver-major"]
+      # taggit 7 entre en conflit avec wagtail 8.1 (demande en échec, 02/12/2026).
+      - dependency-name: "django-taggit"
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
@@ -50,5 +53,5 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      - dependency-name: "python"
+      - dependency-name: "library/python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
