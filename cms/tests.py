@@ -816,6 +816,139 @@ class MailingListIndexViewTest(TestCase):
         self.assertIn(r.status_code, [302, 403])
 
 
+class OVHMailingListWidgetTest(TestCase):
+    """Les deux champs de listes de la fiche syndicat se règlent par cases à
+    cocher (10/12/2026) : « Listes gérées » était une zone de texte à remplir
+    de noms séparés par des virgules, sans savoir lesquels existaient."""
+
+    LISTES = ['autre-liste', 'educ_recherche', 'educ_recherche13']
+
+    def _rendu(self, valeur, listes=LISTES):
+        from cms.widgets import OVHMailingListWidget
+        with patch('cms.ovh_client.list_mailing_lists', return_value=listes):
+            return OVHMailingListWidget().render('ovh_listes_gerees', valeur)
+
+    def test_fiche_syndicat_propose_des_cases_pour_les_listes_gerees(self):
+        section = make_stucs_section()
+        section.ovh_listes_gerees = 'educ_recherche13'
+        section.save(update_fields=['ovh_listes_gerees'])
+        c = Client()
+        c.force_login(make_superuser())
+        with patch('cms.ovh_client.list_mailing_lists', return_value=self.LISTES):
+            r = c.get(f'/cms/snippets/cms/sectionpage/edit/{section.pk}/')
+        self.assertEqual(r.status_code, 200)
+        html = r.content.decode()
+        self.assertIn('type="checkbox" name="ovh_listes_gerees" value="educ_recherche13" checked', html)
+        self.assertIn('type="checkbox" name="ovh_listes_gerees" value="autre-liste" ', html)
+        self.assertNotIn('<textarea name="ovh_listes_gerees"', html)
+
+    def test_aller_retour_des_cases_vers_le_champ(self):
+        from django.http import QueryDict
+        from cms.widgets import OVHMailingListWidget
+        data = QueryDict(mutable=True)
+        data.setlist('ovh_listes_gerees', ['educ_recherche', 'educ_recherche13'])
+        self.assertEqual(
+            OVHMailingListWidget().value_from_datadict(data, {}, 'ovh_listes_gerees'),
+            'educ_recherche,educ_recherche13')
+
+    def test_une_liste_absente_chez_ovh_reste_cochee(self):
+        """Sans case, enregistrer la fiche effaçait la liste sans le dire."""
+        html = self._rendu('educ_recherche, liste-disparue')
+        self.assertIn('value="liste-disparue" checked', html)
+        self.assertIn('introuvable chez OVH', html)
+
+    def test_recapitulatif_des_listes_cochees(self):
+        html = self._rendu('educ_recherche13')
+        self.assertIn('Cochées', html)
+        self.assertIn('Aucune liste cochée', self._rendu(''))
+
+    def test_couleurs_du_theme_et_pas_de_fond_blanc_fixe(self):
+        """Fond blanc fixe + texte clair du thème sombre = noms illisibles."""
+        html = self._rendu('educ_recherche')
+        self.assertIn('var(--w-color-surface-field)', html)
+        self.assertIn('var(--w-color-text-context)', html)
+        self.assertNotIn('#f9fafb', html)
+        self.assertNotIn('#fde8ea', html)
+
+    def test_panne_ovh_conserve_le_reglage(self):
+        from cms.widgets import OVHMailingListWidget
+        with patch('cms.ovh_client.list_mailing_lists', side_effect=Exception('panne')):
+            html = OVHMailingListWidget().render('ovh_listes_gerees', 'educ_recherche13')
+        self.assertIn('type="hidden" name="ovh_listes_gerees" value="educ_recherche13"', html)
+
+
+class MigrationListesSyndicatsHorsNewsletterTest(TestCase):
+    """0054 : seule la confédération garde des listes « newsletter »."""
+
+    def _basculer(self):
+        import importlib
+        from django.apps import apps
+        m = importlib.import_module('cms.migrations.0054_listes_syndicats_hors_newsletter')
+        m.basculer(apps, None)
+
+    def setUp(self):
+        from content.models import Subscriber
+        self.conf = _ensure_section_page(slug='principal', name='Confédération',
+                                         site_type='main')
+        self.conf.ovh_mailing_list = 'news,news2'
+        self.conf.ovh_liste_inscription = 'news3'
+        self.conf.newsletter_active = True
+        self.conf.save()
+        self.educ = make_stucs_section()
+        self.educ.ovh_mailing_list = 'educ_recherche'
+        self.educ.ovh_liste_inscription = 'educ_inscrits'
+        self.educ.ovh_listes_gerees = 'educ_recherche13'
+        self.educ.newsletter_active = True
+        self.educ.save()
+        self.educ.save_revision()
+        # Créés inactifs puis `.update()` : pas de signal, donc pas d'appel OVH.
+        self.sur_liste_syndicat = Subscriber.objects.create(site=self.educ, email='a@ex.org')
+        self.sur_liste_conf = Subscriber.objects.create(site=self.educ, email='b@ex.org')
+        Subscriber.objects.filter(pk=self.sur_liste_syndicat.pk).update(
+            is_active=True, ovh_list='educ_recherche')
+        Subscriber.objects.filter(pk=self.sur_liste_conf.pk).update(
+            is_active=True, ovh_list='news3')
+
+    def test_les_listes_du_syndicat_passent_hors_newsletter(self):
+        with patch('cms.ovh_client.get_client') as ovh:
+            self._basculer()
+        ovh.assert_not_called()
+        self.educ.refresh_from_db()
+        self.assertEqual(self.educ.ovh_mailing_list, '')
+        self.assertEqual(self.educ.ovh_liste_inscription, '')
+        self.assertFalse(self.educ.newsletter_active)
+        self.assertEqual(self.educ.ovh_listes_gerees,
+                         'educ_recherche13,educ_recherche,educ_inscrits')
+
+    def test_la_confederation_garde_sa_newsletter(self):
+        self._basculer()
+        self.conf.refresh_from_db()
+        self.assertEqual(self.conf.ovh_mailing_list, 'news,news2')
+        self.assertEqual(self.conf.ovh_liste_inscription, 'news3')
+        self.assertTrue(self.conf.newsletter_active)
+
+    def test_la_derniere_revision_suit(self):
+        """Sinon « Mon syndicat » s'ouvre sur l'ancienne valeur et la remet."""
+        self._basculer()
+        self.educ.refresh_from_db()
+        rev = self.educ.latest_revision.as_object()
+        self.assertEqual(rev.ovh_mailing_list, '')
+        self.assertFalse(rev.newsletter_active)
+        self.assertIn('educ_recherche', rev.ovh_listes_gerees.split(','))
+
+    def test_abonnes_poses_sur_la_liste_du_syndicat_desactives_sans_appel_ovh(self):
+        with patch('cms.ovh_client.get_client') as ovh:
+            self._basculer()
+        ovh.assert_not_called()
+        self.sur_liste_syndicat.refresh_from_db()
+        self.assertFalse(self.sur_liste_syndicat.is_active)
+        self.assertEqual(self.sur_liste_syndicat.ovh_list, '')
+        self.sur_liste_conf.refresh_from_db()
+        self.assertTrue(self.sur_liste_conf.is_active,
+                        "un abonné déjà routé vers la conf n'a pas à bouger")
+        self.assertEqual(self.sur_liste_conf.ovh_list, 'news3')
+
+
 class MailingListDetailViewTest(TestCase):
 
     def setUp(self):
