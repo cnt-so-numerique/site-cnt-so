@@ -1,5 +1,15 @@
 from django import forms
-from django.utils.html import escape, format_html, mark_safe
+from django.utils.html import format_html, format_html_join, mark_safe
+
+# Couleurs prises dans le thème de l'admin Wagtail (variables CSS), pas en
+# dur : un fond blanc fixe sous le texte clair du thème sombre rendait les
+# noms de listes illisibles (10/12/2026).
+_BOITE = (
+    'border:1px solid var(--w-color-border-field-default);border-radius:6px;'
+    'padding:.75rem 1rem;background:var(--w-color-surface-field);'
+    'color:var(--w-color-text-context);max-width:520px;'
+)
+_DISCRET = 'color:var(--w-color-text-placeholder);font-size:.8rem;'
 
 
 class OVHMailingListWidget(forms.Widget):
@@ -18,8 +28,9 @@ class OVHMailingListWidget(forms.Widget):
 
     def format_value(self, value):
         if not value:
-            return set()
-        return {v.strip() for v in value.split(',') if v.strip()}
+            return []
+        # Ordre de saisie conservé, sans doublon.
+        return list(dict.fromkeys(v.strip() for v in value.split(',') if v.strip()))
 
     def value_from_datadict(self, data, files, name):
         selected = data.getlist(name)
@@ -33,41 +44,55 @@ class OVHMailingListWidget(forms.Widget):
             hidden = format_html('<input type="hidden" name="{}" value="{}">', name, value or '')
             return format_html(
                 '<div style="border:1px solid #fca5a5;border-radius:6px;padding:.75rem 1rem;background:#fef2f2;color:#b91c1c;font-size:.875rem;">'
-                '⚠️ Impossible de charger les listes OVH (vérifiez la connexion API).'
+                '⚠️ Impossible de charger les listes OVH (vérifiez la connexion API). '
+                'Réglage actuel conservé : {}'
                 '{}</div>',
-                hidden
+                ', '.join(selected) or 'aucune liste', hidden
             )
 
-        if not choices:
-            return format_html(
-                '<div style="border:1px solid #e5e7eb;border-radius:6px;padding:.75rem 1rem;background:#f9fafb;color:#6b7280;font-size:.875rem;">'
-                'Aucune liste OVH disponible.'
-                '</div>'
-            )
+        # Une liste enregistrée mais absente chez OVH (supprimée, renommée,
+        # faute de frappe d'avant ce widget) reste affichée et cochée : sans
+        # case, le simple fait d'enregistrer la fiche l'effaçait sans le dire.
+        absentes = [n for n in selected if n not in choices]
+        noms = choices + absentes
+
+        if not noms:
+            return format_html('<div style="{}{}">Aucune liste OVH disponible.</div>',
+                               mark_safe(_BOITE), mark_safe(_DISCRET))
 
         items = []
-        for list_name in choices:
-            checked = 'checked' if list_name in selected else ''
-            bg = 'background:#fde8ea;' if list_name in selected else ''
+        for list_name in noms:
+            coche = list_name in selected
             items.append(format_html(
-                '<label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;font-size:.9rem;'
-                'padding:.35rem .5rem;border-radius:4px;{bg}">'
+                '<label style="display:flex;align-items:center;gap:.6rem;cursor:pointer;'
+                'padding:.3rem .5rem;border-radius:4px;{bg}">'
                 '<input type="checkbox" name="{name}" value="{val}" {checked} '
-                'style="width:15px;height:15px;accent-color:#e63946;">'
-                '<span style="font-family:monospace;font-size:.875rem;">{val}</span>'
-                '<span style="color:#9ca3af;font-size:.8rem;">@cnt-so.info</span>'
+                'style="width:15px;height:15px;flex:none;accent-color:#e63946;">'
+                '<span style="font-family:monospace;font-size:.9rem;{gras}">{val}</span>'
+                '<span style="{discret}">@cnt-so.info{absente}</span>'
                 '</label>',
-                bg=mark_safe(bg), name=name, val=list_name, checked=mark_safe(checked)
+                bg=mark_safe('background:rgba(230,57,70,.18);' if coche else ''),
+                gras=mark_safe('font-weight:700;' if coche else ''),
+                name=name, val=list_name,
+                checked=mark_safe('checked' if coche else ''),
+                discret=mark_safe(_DISCRET),
+                absente=' — introuvable chez OVH' if list_name in absentes else '',
             ))
 
-        inner = mark_safe(''.join(str(i) for i in items))
-        note = '' if selected else mark_safe(
-            '<p style="margin:.5rem 0 0;font-size:.8rem;color:#9ca3af;">Aucune liste sélectionnée.</p>'
-        )
+        # Le récapitulatif en tête : la boîte défile, les cases cochées
+        # peuvent être hors de vue.
+        if selected:
+            recap = format_html(
+                '<p style="margin:0 0 .5rem;font-size:.85rem;">Cochées : {}</p>',
+                format_html_join(', ', '<strong style="font-family:monospace;">{}</strong>',
+                                 ((n,) for n in selected)),
+            )
+        else:
+            recap = format_html('<p style="margin:0 0 .5rem;{}">Aucune liste cochée.</p>',
+                                mark_safe(_DISCRET))
 
         return format_html(
-            '<div style="border:1px solid #e5e7eb;border-radius:6px;padding:.75rem 1rem;'
-            'background:#f9fafb;max-width:480px;display:flex;flex-direction:column;gap:.1rem;">'
-            '{}{}</div>',
-            inner, note
+            '<div style="{}">{}<div style="max-height:22rem;overflow-y:auto;'
+            'display:flex;flex-direction:column;gap:.1rem;">{}</div></div>',
+            mark_safe(_BOITE), recap, mark_safe(''.join(str(i) for i in items)),
         )

@@ -1039,16 +1039,16 @@ class SectionPage(Page):
     ovh_mailing_list = models.CharField(
         max_length=500, blank=True,
         verbose_name="Liste(s) mail OVH (newsletter)",
-        help_text="Noms des listes sur cnt-so.info, séparés par des virgules. "
-                  "La newsletter part à TOUTES ces listes.",
+        help_text="Cochez les listes qui REÇOIVENT la newsletter de ce site : "
+                  "elle part à toutes les listes cochées. Ne cochez pas ici "
+                  "une liste de travail, utilisez le champ suivant.",
     )
     ovh_listes_gerees = models.TextField(
         blank=True,
         verbose_name="Listes OVH gérées ici (hors newsletter)",
-        help_text="Listes que ce syndicat peut consulter et modifier depuis "
-                  "« Listes mails », SANS jamais recevoir la newsletter. "
-                  "Séparées par des virgules. Sert aux listes de travail que "
-                  "personne d'autre ne gère.",
+        help_text="Cochez les listes de travail que ce syndicat peut "
+                  "consulter et modifier depuis « Listes mails », SANS "
+                  "qu'elles reçoivent la newsletter.",
     )
     newsletter_active = models.BooleanField(
         default=False,
@@ -1158,7 +1158,8 @@ class SectionPage(Page):
             # newsletter, celui-ci dit seulement QUI a le droit de gérer la
             # liste. Les confondre enverrait la lettre confédérale à toutes
             # les listes de travail — ce qui a failli arriver le 17/09/2026.
-            FieldPanel('ovh_listes_gerees', permission='superuser'),
+            FieldPanel('ovh_listes_gerees', widget=OVHMailingListWidget,
+                       permission='superuser'),
         ], heading="Newsletter OVH", permission='superuser'),
         MultiFieldPanel([
             FieldPanel('social_mastodon'),
