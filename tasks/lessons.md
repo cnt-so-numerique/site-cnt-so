@@ -813,3 +813,7 @@ visibles en local, alors que chez Arnaud les logos ne s'affichaient pas du tout
 rendu local paraît correct, demander navigateur + capture avant de toucher au code,
 et soupçonner un bloqueur dès qu'un élément « social »/« share » disparaît seul.
 Ne jamais nommer une classe `social-*`/`*-share` sans la vérifier contre ces listes.
+
+## 11/12/2026 — commandes sudo sur le serveur
+- Erreur répétée : proposer `! ssh -t cnt-so 'sudo …'`. Avec `!`, pas de TTY : sudo ne peut pas demander le mot de passe, la commande échoue à chaque fois.
+- Règle : je fais moi-même tout ce qui ne demande pas sudo (scp vers `cnt-so:/tmp/`, diff, `caddy adapt`, journaux). La seule étape sudo est UNE ligne, déjà vérifiée, à coller dans le terminal de l'utilisateur.
