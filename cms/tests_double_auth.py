@@ -253,3 +253,40 @@ class ReglageParDefautTest(TestCase):
         self.client.force_login(redacteur())
         r = self.client.get('/cms/')
         self.assertTrue(r['Location'].startswith(AJOUTER))
+
+
+class MigrationRetireTelephonesRedacteursTest(TestCase):
+    """0055 : les rédacteurs perdent leurs téléphones, les chefs les gardent."""
+
+    def _retirer(self):
+        import importlib
+        from django.apps import apps
+        importlib.import_module('cms.migrations.0055_retire_telephones_redacteurs').retirer(apps, None)
+
+    def test_seuls_les_non_chefs_perdent_leurs_telephones(self):
+        redac = redacteur('spectacle')
+        telephone(redac, 'tel 1')
+        telephone(redac, 'tel 2')
+        StaticDevice.objects.create(user=redac, name='Codes de secours')
+        EchecsDoubleAuth.objects.create(user=redac, nombre=2)
+
+        su = User.objects.create_superuser('su', password='x')
+        chef = redacteur('media')
+        chef.groups.add(Group.objects.get_or_create(name='redacteur_en_chef')[0])
+        carte = redacteur('carte')
+        groupe_carte = Group.objects.create(name='carte')
+        groupe_carte.permissions.add(Permission.objects.get(
+            codename='acceder_carte_implantations', content_type__app_label='cms'))
+        carte.groups.add(groupe_carte)
+        for u in (su, chef, carte):
+            telephone(u)
+            StaticDevice.objects.create(user=u, name='Codes de secours')
+
+        self._retirer()
+
+        self.assertFalse(TOTPDevice.objects.filter(user=redac).exists())
+        self.assertFalse(StaticDevice.objects.filter(user=redac).exists())
+        self.assertFalse(EchecsDoubleAuth.objects.filter(user=redac).exists())
+        for u in (su, chef, carte):
+            self.assertTrue(TOTPDevice.objects.filter(user=u).exists(), u.username)
+            self.assertTrue(StaticDevice.objects.filter(user=u).exists(), u.username)
