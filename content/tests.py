@@ -3146,7 +3146,7 @@ class SecurityHeadersTest(TestCase):
 
     def test_x_frame_options_present(self):
         response = self.client.get('/')
-        self.assertIn(response.get('X-Frame-Options', ''), ['DENY', 'SAMEORIGIN'])
+        self.assertEqual(response.get('X-Frame-Options'), 'DENY')
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

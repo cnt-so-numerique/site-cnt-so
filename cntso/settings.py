@@ -320,10 +320,11 @@ MAIN_SITE_BASE_URL = _os.environ.get('MAIN_SITE_BASE_URL', WAGTAILADMIN_BASE_URL
 # (groupe redacteur_en_chef, dont le compte partagé `media`), facultative pour
 # les autres rédacteurs.
 # 'tous' : obligatoire pour tout compte qui entre dans /cms/.
-# 'tous' depuis le 29/11/2026 : les rédacteurs régionaux lisent les messages de
-# contact et la liste des abonnés de leur syndicat. Un mot de passe volé ou
-# réutilisé ne doit pas suffire à les emporter.
-DOUBLE_AUTH_OBLIGATOIRE = 'tous'
+# 'tous' du 29/11 au 11/12/2026 (les rédacteurs régionaux lisent les messages
+# de contact et la liste des abonnés de leur syndicat), puis retour à 'chefs'
+# sur décision d'Arnaud : trop lourd pour les rédacteurs. Un compte qui a gardé
+# un téléphone reste contrôlé — il peut le retirer dans /cms/double-auth/.
+DOUBLE_AUTH_OBLIGATOIRE = 'chefs'
 # Pendant les tests : 'personne'. Une centaine de tests connectent un
 # superutilisateur pour tout autre chose ; ceux de la double authentification
 # remettent le réglage de prod (cms/tests_double_auth.py). Refusé hors DEBUG.
@@ -439,8 +440,12 @@ WAGTAILSEARCH_BACKENDS = {
 SECURE_CONTENT_TYPE_NOSNIFF = True
 # Protection XSS navigateur legacy
 SECURE_BROWSER_XSS_FILTER = True
-# Limite les ressources dans les iframes (Clickjacking) — déjà géré par XFrameOptionsMiddleware
-X_FRAME_OPTIONS = 'SAMEORIGIN'
+# Clickjacking : aucune page du site ne s'affiche dans un cadre (10/12/2026,
+# SAMEORIGIN auparavant). Le seul cadre qui charge le site lui-même est
+# l'aperçu de l'éditeur, et Wagtail y repose SAMEORIGIN de son côté
+# (`xframe_options_sameorigin_override`). Les cadres des gabarits (Framaforms,
+# agenda, vidéos) affichent des pages EXTÉRIEURES : ce réglage ne les touche pas.
+X_FRAME_OPTIONS = 'DENY'
 
 # ── Logging ────────────────────────────────────────────────────────────────────
 # Erreurs et warnings dans logs/django.log (rotation 5 Mo × 3) + stderr
@@ -627,3 +632,13 @@ if not DEBUG:
     # n'activer qu'une fois la bascule DNS finale faite et educ en HTTPS, sinon
     # un apex en includeSubDomains forcerait educ en HTTPS avant qu'il ne suive.
     SECURE_HSTS_PRELOAD = False
+    # Les trois avertissements de `check --deploy` qui restent sont des choix,
+    # pas des oublis : affichés à chaque déploiement, ils finissaient par
+    # cacher un vrai avertissement. Revérifié le 10/12/2026.
+    #   W005/W021 : voir ci-dessus — `mail` a toujours un certificat invalide,
+    #               `ftp` et `testwp` pas de HTTPS du tout.
+    #   W008 : Caddy redirige déjà HTTP → HTTPS (308) avant que la requête
+    #          n'atteigne Django ; `check` ne peut pas le voir d'ici.
+    SILENCED_SYSTEM_CHECKS = [
+        'security.W005', 'security.W008', 'security.W021',
+    ]

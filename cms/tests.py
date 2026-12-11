@@ -3531,6 +3531,15 @@ class ApercuSurDomaineAutonomeTest(TestCase):
                          f"le cadre chargera une autre origine")
         self.assertEqual(r.status_code, 200)
 
+    def test_l_apercu_reste_affichable_dans_le_cadre_du_cms(self):
+        """Le site entier est en `X-Frame-Options: DENY` (10/12/2026) ; le cadre
+        d'aperçu de l'éditeur, lui, charge une page du même site. Wagtail pose
+        SAMEORIGIN sur ses vues d'aperçu — si ça cessait, l'aperçu serait blanc."""
+        r = self.client.get(
+            f'/cms/snippets/cms/articlepage/preview/{self.article.pk}/')
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get('X-Frame-Options'), 'SAMEORIGIN')
+
     def test_le_middleware_laisse_passer_une_requete_factice(self):
         from cntso.middleware import SectionDomainMiddleware
         from django.test import RequestFactory
