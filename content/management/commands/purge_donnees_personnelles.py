@@ -84,13 +84,15 @@ class Command(BaseCommand):
         retrait : OVH l'a refusé au désabonnement. La supprimer effacerait la
         seule trace que la personne reçoit encore la lettre. On retente ; en cas
         de nouvel échec, elle attend la nuit suivante."""
-        from cms.apps import listes_de_labonne
+        from content.abonnes import lettre_de, lignes_de_la_lettre
         from content.ovh_sync import ovh_unsubscribe
 
         en_attente = 0
         for abonne in abonnes.exclude(ovh_list=''):
-            site = listes_de_labonne(abonne)
-            if site is not None and ovh_unsubscribe(site, abonne.email):
+            site = lettre_de(abonne.site)
+            # Revenue par une autre porte depuis : il n'y a plus rien à retirer.
+            revenue = any(a.is_active for a in lignes_de_la_lettre(site, abonne.email))
+            if revenue or (site is not None and ovh_unsubscribe(site, abonne.email)):
                 Subscriber.objects.filter(pk=abonne.pk).update(ovh_list='')
             else:
                 en_attente += 1

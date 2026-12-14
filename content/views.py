@@ -19,6 +19,7 @@ from django.views.decorators.debug import sensitive_post_parameters
 from .models import (Page, ContactMessage, FormulaireContact, Subscriber,
                      ExternalArticle)
 from .courriel import destinataire_de_reponse
+from .abonnes import desabonner
 from .ovh_sync import site_de_diffusion
 from .forms import (ContactForm, DynamicContactForm, NewsletterCaptchaForm,
                     NewsletterSubscribeForm, NewsletterUnsubscribeForm)
@@ -1651,33 +1652,6 @@ class NewsletterDesabonnementView(View):
             return False
         return True
 
-    @staticmethod
-    def _eteindre_les_lignes_locales(site, email):
-        """Couper le consentement partout où il est inscrit pour cette adresse.
-
-        Deux choses seulement peuvent tromper ici, et elles se sont trompées :
-
-        1. Un abonné de la confédération existe sous deux formes. Le formulaire
-           du site l'enregistre avec `site=<principal>` ; le webhook adhésion,
-           lui, avec `site=None` (`_sync_sub(email, site=None, …)`) — c'est la
-           convention que `cms/apps.py` traduit en « listes du principal ».
-           Ne filtrer que sur le premier laissait la ligne du second active :
-           cnt-adhesion, qui repousse les préférences à chaque encaissement,
-           réinscrivait alors la personne au prélèvement suivant. Sa sortie ne
-           tenait qu'un mois.
-
-        2. Le webhook n'abaisse pas la casse de l'adresse, cette vue si. Une
-           ligne « Jean.Dupont@… » n'était donc jamais retrouvée.
-        """
-        from django.db.models import Q
-        cible = Q(email__iexact=email)
-        principal = SectionPage.objects.filter(slug='principal').first()
-        if principal and site.pk == principal.pk:
-            cible &= Q(site=site) | Q(site__isnull=True)
-        else:
-            cible &= Q(site=site)
-        Subscriber.objects.filter(cible).update(is_active=False)
-
 
 class SOrganiserView(TemplateView):
     """Page S'organiser avec la CNT-SO"""
@@ -1909,10 +1883,7 @@ class NewsletterDesabonnementConfirmView(View):
         site, email = self._lire(jeton)
         if not email:
             return self._page(request, site, email)
-        from .ovh_sync import ovh_unsubscribe
-        retire = ovh_unsubscribe(site_de_diffusion(site), email)
-        NewsletterDesabonnementView._eteindre_les_lignes_locales(site, email)
-        if not retire:
+        if not desabonner(site, email):
             # Annoncer un retrait qui n'a pas eu lieu renverrait la personne
             # vers le bouton « indésirable » (audit du 28/10/2026). Le
             # consentement est quand même coupé en base, et la purge

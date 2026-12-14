@@ -28,6 +28,18 @@ def lists_for_site(site):
     return [n.strip() for n in (raw or '').split(',') if n.strip()]
 
 
+def toutes_les_listes(site):
+    """Toutes les listes où une adresse du syndicat peut se trouver.
+
+    `lists_for_site` dit où PART la newsletter. Au retrait, il faut aussi la
+    liste d'arrivée des inscrits : non cochée parmi les premières, le
+    désabonnement l'oubliait et annonçait un succès (audit du 14/12/2026).
+    """
+    noms = lists_for_site(site)
+    arrivee = (getattr(site, 'ovh_liste_inscription', '') or '').strip() if site else ''
+    return noms + [arrivee] if arrivee and arrivee not in noms else noms
+
+
 def list_count(name):
     """
     Nombre d'abonnés d'une liste OVH (compte réel côté OVH, mis en cache).
@@ -136,7 +148,7 @@ def ovh_unsubscribe(site, email):
     from ovh.exceptions import ResourceNotFoundError
     from cms.ovh_client import remove_subscriber
     complet = True
-    for name in lists_for_site(site):
+    for name in toutes_les_listes(site):
         try:
             remove_subscriber(name, email)
         except ResourceNotFoundError:

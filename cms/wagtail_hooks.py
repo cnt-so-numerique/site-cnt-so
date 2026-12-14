@@ -754,11 +754,12 @@ class SiteDashboardPanel(Component):
         stats = {}
         section_page_id = None
         if current:
-            from content.models import Subscriber, ContactMessage
+            from content.abonnes import nombre_d_abonnes
+            from content.models import ContactMessage
             slugs = current.slugs_contenu
             stats['articles'] = ArticlePage.objects.filter(section_slug__in=slugs).count()
             stats['pages'] = ContentPage.objects.filter(section_slug__in=slugs).count()
-            stats['subscribers'] = Subscriber.objects.filter(site=current, is_active=True).count()
+            stats['subscribers'] = nombre_d_abonnes(current)
             stats['contacts_unread'] = ContactMessage.objects.filter(site=current, is_read=False).count()
             section_page_id = current.pk
 
@@ -1738,7 +1739,7 @@ class SyndicatManageView(WagtailChefRequiredMixin, View):
     def get(self, request):
         from django.http import HttpResponse
         from cms.models import SectionPage, HomePage
-        from content.models import Subscriber
+        from content.abonnes import nombre_d_abonnes
 
         sections = SectionPage.objects.all().order_by('title')
         home = HomePage.objects.first()
@@ -1747,7 +1748,7 @@ class SyndicatManageView(WagtailChefRequiredMixin, View):
         for section in sections:
             article_count = ArticlePage.objects.filter(
                 section_slug__in=section.slugs_contenu).count()
-            subscriber_count = Subscriber.objects.filter(site=section, is_active=True).count()
+            subscriber_count = nombre_d_abonnes(section)
             section_data.append({
                 'section': section,
                 'article_count': article_count,

@@ -18,7 +18,9 @@ from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.csrf import csrf_exempt
 
+from content.abonnes import desabonner, lettre_de, lignes_de_la_lettre
 from content.models import Subscriber
+from content.ovh_sync import toutes_les_listes
 
 logger = logging.getLogger(__name__)
 
@@ -79,9 +81,9 @@ def _get_section_page(slug: str):
 
 
 def _sync_sub(email: str, site, actif: bool) -> str:
-    # La répercussion vers les listes OVH passe par le signal post_save
-    # de cms/apps.py — d'où les save() unitaires plutôt qu'un .update().
     if actif:
+        # La répercussion vers les listes OVH passe par le signal post_save
+        # de cms/apps.py — d'où le save() plutôt qu'un .update().
         sub, created = Subscriber.objects.get_or_create(
             site=site, email=email,
             defaults={'is_active': True, 'confirmed_at': timezone.now()},
@@ -91,13 +93,18 @@ def _sync_sub(email: str, site, actif: bool) -> str:
             sub.confirmed_at = timezone.now()
             sub.save(update_fields=['is_active', 'confirmed_at'])
         return 'subscribed' if created else 'updated'
+    lignes = Subscriber.objects.filter(site=site, email=email)
+    if not lignes.exists():
+        return 'noop'
+    lettre = lettre_de(site)
+    if site is not None and lettre != site and any(
+            a.is_active and a.site_id != site.pk for a in lignes_de_la_lettre(lettre, email)):
+        # Un syndicat sans liste n'a pas de lettre à lui : le quitter ne doit
+        # pas sortir de celle de la confédération qui s'y est abonné aussi.
+        lignes.update(is_active=False)
     else:
-        updated = 0
-        for sub in Subscriber.objects.filter(site=site, email=email):
-            sub.is_active = False
-            sub.save(update_fields=['is_active'])
-            updated += 1
-        return 'unsubscribed' if updated else 'noop'
+        desabonner(site, email)
+    return 'unsubscribed'
 
 
 NOM_LISTE_OVH = re.compile(r'^[a-z0-9][a-z0-9._-]{0,99}$')
@@ -106,8 +113,7 @@ NOM_LISTE_OVH = re.compile(r'^[a-z0-9][a-z0-9._-]{0,99}$')
 def _listes_confederales() -> set:
     from cms.models import SectionPage
     principal = SectionPage.objects.filter(slug='principal').first()
-    noms = {principal.ovh_mailing_list, principal.ovh_liste_inscription} if principal else set()
-    return {n.strip() for champ in noms if champ for n in champ.split(',') if n.strip()}
+    return set(toutes_les_listes(principal))
 
 
 def _sync_listes_internes(email: str, demande: dict) -> dict:

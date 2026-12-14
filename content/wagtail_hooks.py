@@ -76,6 +76,29 @@ class SubscriberViewSet(ViewSetCloisonne, SnippetViewSet):
         FieldPanel('confirmed_at'),
     ]
 
+    # Les adhésions inscrivent à la lettre confédérale avec `site=None` : le
+    # périmètre par clé étrangère ne les montrait à personne.
+
+    def get_queryset(self, request):
+        from cms.site_context import get_current_site
+        from content.abonnes import abonnes_de
+        current = get_current_site(request)
+        return abonnes_de(current) if current else super().get_queryset(request)
+
+    def syndicat_de(self, objet):
+        from cms.models import SectionPage
+        return (super().syndicat_de(objet) if objet.site_id
+                else SectionPage.objects.filter(slug='principal').first())
+
+    def imposer_syndicat(self, instance, request):
+        # Une ligne d'adhésion reste `site=None` : le webhook la cherche ainsi,
+        # et la rattacher buterait sur celle du formulaire (même adresse).
+        if instance.pk and not Subscriber.objects.filter(
+                pk=instance.pk, site__isnull=False).exists():
+            instance.site = None
+            return
+        super().imposer_syndicat(instance, request)
+
 
 
 # ── Newsletter ────────────────────────────────────────────────────────────────

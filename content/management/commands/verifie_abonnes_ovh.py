@@ -43,6 +43,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         from cms.models import SectionPage
+        from content.abonnes import abonnes_de
         from content.models import Subscriber
         from content.ovh_sync import lists_for_site, ovh_subscribe
         from content.ovh_sync import site_de_diffusion
@@ -72,14 +73,9 @@ class Command(BaseCommand):
             if not listes:
                 continue
 
-            # Les abonnés confédéraux du webhook adhésion portent `site=None`
-            # (cf. content/api_views.py) ; `cms/apps.py` les renvoie vers les
-            # listes du principal. Les compter ici, sinon la moitié des
-            # abonnés de la conf échappe à la vérification.
-            abonnes = Subscriber.objects.filter(site=site, is_active=True)
-            if site.slug == 'principal':
-                abonnes = Subscriber.objects.filter(
-                    is_active=True).filter(site__isnull=True) | abonnes
+            # Adhésions comprises (`site=None`) : sans elles, la moitié des
+            # abonnés de la conf échapperait à la vérification.
+            abonnes = abonnes_de(site).filter(is_active=True)
 
             adresses = {a.email.strip().lower(): a for a in abonnes}
             if not adresses:

@@ -21,7 +21,8 @@ from content.admin_utils import (WagtailChefRequiredMixin,
                                  WagtailSyndicatRequiredMixin,
                                  get_current_site_for_view, is_chef)
 from content.courriel import destinataire_de_reponse, expediteur_liste
-from content.models import Newsletter, Subscriber
+from content.abonnes import adresses_actives, nombre_d_abonnes
+from content.models import Newsletter
 
 
 from content.ovh_sync import lists_for_site as _ovh_list_names
@@ -142,7 +143,7 @@ class NewsletterSendView(WagtailChefRequiredMixin, View):
                 nb_subscribers = None
         else:
             ovh_list_email = None
-            nb_subscribers = Subscriber.objects.filter(site=site, is_active=True).count()
+            nb_subscribers = nombre_d_abonnes(site)
 
         return render(request, 'content/newsletter_send.html', {
             'newsletter': newsletter,
@@ -308,7 +309,7 @@ class NewsletterSendView(WagtailChefRequiredMixin, View):
             return redirect('/cms/snippets/content/newsletter/'), True
 
         # ── Envoi direct abonné par abonné (fallback sans liste OVH) ─────────
-        subscribers = list(Subscriber.objects.filter(site=site, is_active=True))
+        subscribers = adresses_actives(site)
         if not subscribers:
             messages.warning(request, 'Aucun abonné actif pour ce site.')
             return redirect('/cms/snippets/content/newsletter/'), False
@@ -447,13 +448,12 @@ class SubscriberExportView(WagtailSyndicatRequiredMixin, View):
         if not current_site:
             messages.warning(request, 'Veuillez sélectionner un site.')
             return redirect('/cms/snippets/content/subscriber/')
-        subscribers = Subscriber.objects.filter(site=current_site, is_active=True).order_by('email')
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = f'attachment; filename="abonnes-{current_site.slug}.csv"'
         response.write('﻿')
         writer = csv.writer(response)
         writer.writerow(['email', 'nom', 'date_inscription'])
-        for s in subscribers:
+        for s in adresses_actives(current_site):
             writer.writerow([_cellule(s.email), _cellule(s.name),
                              s.subscribed_at.strftime('%d/%m/%Y')])
         return response

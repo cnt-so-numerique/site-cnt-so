@@ -8772,6 +8772,10 @@ class NewsletterDesabonnementTest(TestCase):
     def test_il_ne_touche_pas_a_labonne_dun_autre_syndicat(self, retirer):
         """Le repêchage de `site=None` ne doit pas devenir un « tout éteindre »."""
         autre = make_site(slug='marseille', name='CNT-SO 13', site_type='regional')
+        # Sans liste à lui, son abonné recevrait la lettre de la conf : c'est
+        # la même lettre, et il en sort (content/tests_abonnes.py).
+        type(autre).objects.filter(pk=autre.pk).update(ovh_mailing_list='lettre13')
+        autre.refresh_from_db()
         ailleurs = Subscriber.objects.create(site=autre, email='partagee@example.org',
                                              is_active=True)
         self._se_desabonner('partagee@example.org')
