@@ -923,7 +923,8 @@ class TagDetailView(ListView):
         return (ArticlePage.objects.publics()
                 .filter(cms_tags__slug=self.kwargs['slug'])
                 .select_related('featured_image')
-                .prefetch_related('cms_categories'))
+                .prefetch_related('cms_categories')
+                .order_by('-publication_date', '-first_published_at'))
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)

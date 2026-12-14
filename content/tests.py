@@ -1093,6 +1093,18 @@ class TagDetailViewTest(TestCase):
         response = self.client.get(url)
         self.assertIn(art, response.context['articles'])
 
+    def test_les_articles_du_tag_sont_du_plus_recent_au_plus_ancien(self):
+        """Ils sortaient dans l'ordre de l'arbre Wagtail (audit du 14/12/2026)."""
+        from datetime import timedelta
+        from cms.models import CmsArticleTag
+        for slug, jours in (('milieu', 20), ('recent', 1), ('vieux', 300)):
+            art = make_article_page(section_slug='principal', title=slug, slug=slug)
+            type(art).objects.filter(pk=art.pk).update(
+                publication_date=timezone.now() - timedelta(days=jours))
+            CmsArticleTag.objects.create(content_object=art, tag=self.tag)
+        r = self.client.get(reverse('content:tag_detail', kwargs={'slug': 'greve'}))
+        self.assertEqual([a.slug for a in r.context['articles']], ['recent', 'milieu', 'vieux'])
+
     def test_articles_without_tag_not_in_context(self):
         art_no_tag = make_article_page(section_slug='principal', title='No tag', slug='no-tag-art')
         url = reverse('content:tag_detail', kwargs={'slug': 'greve'})
