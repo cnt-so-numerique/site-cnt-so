@@ -14,7 +14,8 @@ updates:
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 3
+    # Deux groupes, plus Django et Wagtail à part : à 3, l'un d'eux attendait.
+    open-pull-requests-limit: 6
     groups:
       securite:
         patterns: ["django-otp", "requests", "urllib3", "pillow"]
