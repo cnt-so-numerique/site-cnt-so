@@ -326,7 +326,11 @@ class FormulaireContact(models.Model):
         'cms.SectionPage', on_delete=models.CASCADE, related_name='formulaire_contact',
         null=True, blank=True, verbose_name='Syndicat'
     )
-    is_active = models.BooleanField(default=True, verbose_name='Actif')
+    # Sans effet : le site n'a jamais lu cette case, retirée des écrans le
+    # 14/12/2026 (décision d'Arnaud : un syndicat reste toujours joignable, au
+    # pire par la confédération). La colonne reste pour que la version
+    # précédente marche encore après un retour arrière ; à supprimer ensuite.
+    is_active = models.BooleanField(default=True, verbose_name='Actif', editable=False)
     email_destination = models.EmailField(
         blank=True, verbose_name='Email de destination',
         help_text="Laissez vide pour utiliser l'email de contact du syndicat"

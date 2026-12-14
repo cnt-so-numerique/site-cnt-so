@@ -137,7 +137,6 @@ class FormulaireContactConfigView(ChefRequiredMixin, View):
         if not current_site:
             return redirect('/cms/')
         POST = request.POST
-        formulaire.is_active = 'is_active' in POST
         formulaire.intro_text = POST.get('intro_text', '')
         formulaire.email_subject_prefix = POST.get('email_subject_prefix', '')
         formulaire.field_nom = 'field_nom' in POST

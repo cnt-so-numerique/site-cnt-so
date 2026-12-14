@@ -16,11 +16,6 @@
     <div style="background:var(--w-color-surface-field);border:1px solid var(--w-color-border-furniture);border-radius:6px;padding:1.25rem;">
       <h2 style="font-size:1rem;font-weight:600;margin-bottom:1rem;color:var(--w-color-text-meta);">Général</h2>
 
-      <label style="display:flex;align-items:center;gap:.5rem;margin-bottom:1rem;cursor:pointer;">
-        <input type="checkbox" name="is_active" {% if formulaire.is_active %}checked{% endif %}>
-        <span>Formulaire actif (visible publiquement)</span>
-      </label>
-
       <div style="margin-bottom:.75rem;">
         <label style="display:block;font-size:.875rem;color:var(--w-color-text-meta);margin-bottom:.3rem;">Email de destination</label>
         <input type="email" name="email_destination" value="{{ formulaire.email_destination }}"
@@ -73,10 +68,8 @@
   <button type="submit" style="padding:.5rem 1.5rem;background:#E81C24;color:white;border:none;border-radius:4px;cursor:pointer;font-weight:600;">
     Enregistrer
   </button>
-  {% if formulaire.is_active %}
   <a href="{% url 'content:contact' %}" target="_blank"
      style="margin-left:1rem;color:var(--w-color-text-meta);font-size:.9rem;text-decoration:none;">Voir le formulaire public ↗</a>
-  {% endif %}
 </form>
 
 <!-- Champs personnalisés -->

@@ -3622,7 +3622,6 @@ class FormulaireContactConfigViewTest(TestCase):
         self.client.force_login(self.chef)
         _set_chef_site(self.client, self.site)
         self.client.post(self.url, {
-            'is_active': 'on',
             'email_destination': 'dest@test.fr',
             'email_subject_prefix': '[Test]',
             'intro_text': 'Contactez-nous',
@@ -3630,7 +3629,6 @@ class FormulaireContactConfigViewTest(TestCase):
             'field_objet': 'on',
         })
         f = FormulaireContact.objects.get(site=self.site)
-        self.assertTrue(f.is_active)
         self.assertEqual(f.email_destination, 'dest@test.fr')
         self.assertEqual(f.email_subject_prefix, '[Test]')
         self.assertTrue(f.field_nom)
@@ -4992,7 +4990,7 @@ class FormulaireContactConfigTest(TestCase):
     def test_post_sans_site_redirige(self):
         user = make_superuser('cfg-no-site')
         self.client.force_login(user)
-        r = self.client.post(self.url, {'is_active': 'on'})
+        r = self.client.post(self.url, {})
         self.assertEqual(r.status_code, 302)
 
     def test_get_sans_site_redirige(self):
@@ -5001,12 +4999,19 @@ class FormulaireContactConfigTest(TestCase):
         r = self.client.get(self.url)
         self.assertEqual(r.status_code, 302)
 
+    def test_pas_de_case_actif(self):
+        """Elle promettait de masquer le formulaire et n'a jamais rien fait.
+        Retirée le 14/12/2026 : un syndicat reste toujours joignable."""
+        html = _chef_client_with_site(self.site).get(self.url).content.decode()
+        self.assertIn('name="email_destination"', html)
+        self.assertNotIn('is_active', html)
+
     def test_post_email_vide_efface_email_destination(self):
         from content.models import FormulaireContact
         c = _chef_client_with_site(self.site)
         # S'assurer que le formulaire existe
         FormulaireContact.objects.get_or_create(site=self.site, defaults={'email_destination': 'old@test.fr'})
-        r = c.post(self.url, {'is_active': 'on', 'email_destination': ''})
+        r = c.post(self.url, {'email_destination': ''})
         self.assertEqual(r.status_code, 302)
         f = FormulaireContact.objects.get(site=self.site)
         self.assertEqual(f.email_destination, '')
