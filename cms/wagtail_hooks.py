@@ -1585,6 +1585,11 @@ class MoveMenuItemView(WagtailSyndicatRequiredMixin, View):
             idx = next((i for i, s in enumerate(sibling_list) if s.pk == item.pk), None)
             if idx and idx > 0:
                 new_parent = sibling_list[idx - 1]
+                refus = MenuItem.refus_de_rangement({item.pk: new_parent.pk})
+                if refus:
+                    from django.contrib import messages
+                    messages.error(request, refus)
+                    return HttpResponseRedirect(next_url)
                 item.parent = new_parent
                 item.order = MenuItem.objects.filter(
                     site=item.site, menu=item.menu, parent=new_parent
@@ -1638,17 +1643,26 @@ class ReorderMenuItemsView(WagtailSyndicatRequiredMixin, View):
             scoped = MenuItem.objects.filter(site=current)
 
         if 'moves' in data:
+            permis = set(scoped.values_list('pk', flat=True))
+            deplacements = {}   # pk → (parent, ordre)
             for move in data.get('moves', []):
                 try:
-                    parent_id = move.get('parent')
-                    if parent_id is not None and not scoped.filter(pk=int(parent_id)).exists():
-                        continue
-                    scoped.filter(pk=int(move['id'])).update(
-                        order=int(move['order']),
-                        parent_id=parent_id,
-                    )
-                except (KeyError, ValueError, TypeError):
+                    pk, ordre, parent_id = int(move['id']), int(move['order']), move.get('parent')
+                    parent_id = None if parent_id is None else int(parent_id)
+                except (AttributeError, KeyError, ValueError, TypeError):
                     continue
+                if pk in permis and (parent_id is None or parent_id in permis):
+                    deplacements[pk] = (parent_id, ordre)
+            # Tout ou rien : le glisser-déposer envoie l'arbre entier, en
+            # appliquer la moitié laisserait un menu que personne n'a voulu.
+            refus = MenuItem.refus_de_rangement(
+                {pk: parent_id for pk, (parent_id, _) in deplacements.items()})
+            if refus:
+                return JsonResponse({'ok': False, 'error': refus}, status=400)
+            from django.db import transaction
+            with transaction.atomic():
+                for pk, (parent_id, ordre) in deplacements.items():
+                    scoped.filter(pk=pk).update(order=ordre, parent_id=parent_id)
         elif 'items' in data:
             for i, pk in enumerate(data.get('items', [])):
                 try:

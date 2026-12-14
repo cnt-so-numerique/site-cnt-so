@@ -45,6 +45,9 @@ body.cnt-dragging .menu-li > .sortable-list:empty {
 
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-bottom:1.5rem;">
 
+    <p id="menu-refus" role="alert" hidden
+       style="grid-column:1/-1;position:sticky;top:0;z-index:5;margin:0;padding:.75rem 1rem;border-radius:6px;background:#fdecea;color:#8a1c12;font-weight:600;"></p>
+
     <!-- ── Menu principal ───────────────── -->
     <div>
       <h2 style="margin:0 0 .6rem;font-size:.9rem;color:var(--w-color-text-context);font-weight:700;text-transform:uppercase;letter-spacing:.05em;">
@@ -175,12 +178,32 @@ body.cnt-dragging .menu-li > .sortable-list:empty {
     return moves;
   }
 
-  function saveTree(block) {
-    fetch(REORDER_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
-      body: JSON.stringify({ moves: collectMoves(block) }),
-    });
+  const refus = document.getElementById('menu-refus');
+
+  // Rien n'est enregistré si le serveur refuse : l'entrée revient d'où elle
+  // vient, sinon l'écran montrerait un menu que le site n'a pas.
+  async function saveTree(block, evt) {
+    refus.hidden = true;
+    let erreur = '';
+    try {
+      const r = await fetch(REORDER_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCsrf() },
+        body: JSON.stringify({ moves: collectMoves(block) }),
+      });
+      if (!r.ok) {
+        const reponse = await r.json().catch(() => ({}));
+        erreur = reponse.error || 'Le serveur a répondu par une erreur.';
+      }
+    } catch (e) {
+      erreur = 'Pas de connexion au serveur.';
+    }
+    if (!erreur) return;
+    evt.item.remove();
+    evt.from.insertBefore(evt.item, evt.from.children[evt.oldIndex] || null);
+    updateDepths(block);
+    refus.textContent = 'Déplacement annulé. ' + erreur;
+    refus.hidden = false;
   }
 
   document.querySelectorAll('.menu-block').forEach(block => {
@@ -194,10 +217,10 @@ body.cnt-dragging .menu-li > .sortable-list:empty {
         fallbackOnBody: true,
         swapThreshold: 0.65,
         onStart: () => document.body.classList.add('cnt-dragging'),
-        onEnd:   () => {
+        onEnd:   (evt) => {
           document.body.classList.remove('cnt-dragging');
           updateDepths(block);
-          saveTree(block);
+          saveTree(block, evt);
         },
       });
     });

@@ -578,33 +578,86 @@ class MenuItem(models.Model):
                 f"Choisissez une cible : le type de lien « {libelle} » ne mène "
                 "nulle part sans elle.")})
 
+    #: Niveaux que `base.html` sait afficher : au-delà, l'entrée disparaît.
+    NIVEAUX_MAX = {'main': 3, 'footer': 2}
+
+    @classmethod
+    def refus_de_rangement(cls, parents, modifiee=None):
+        """Pourquoi ce rangement est impossible, ou '' s'il est bon.
+
+        `parents` : { pk de l'entrée déplacée → pk de son futur parent, ou None }.
+        `modifiee` : l'entrée en cours de modification, dont le syndicat et le
+        menu se lisent sur l'instance et non en base.
+
+        La règle est ici et nulle part ailleurs : seul le formulaire la
+        vérifiait, et le glisser-déposer de « Menus » rangeait une entrée au 4e
+        niveau, où le site ne l'affiche plus (audit du 14/12/2026).
+
+        L'arbre est jugé dans son état FINAL, et on ne refuse que ce qui
+        l'abîme : une entrée déjà trop basse ne doit pas bloquer le reste.
+        """
+        concernees = [pk for pk in (*parents, *parents.values()) if pk is not None]
+        entrees = {pk: (site, menu, parent) for pk, site, menu, parent in
+                   cls.objects.filter(site__in=cls.objects.filter(pk__in=concernees).values('site'))
+                   .values_list('pk', 'site_id', 'menu', 'parent_id')}
+        avant = {pk: parent for pk, (_, _, parent) in entrees.items()}
+        apres = {**avant, **parents}
+        a_change_de_menu = False
+        if modifiee is not None:
+            a_change_de_menu = entrees[modifiee.pk][1] != modifiee.menu
+            entrees[modifiee.pk] = (modifiee.site_id, modifiee.menu, None)
+
+        for pk, parent in parents.items():
+            if parent is not None and (
+                    parent not in entrees or entrees[parent][:2] != entrees[pk][:2]):
+                return "Choisissez une entrée du même syndicat et du même menu."
+
+        def niveau(pk, arbre):
+            """Le niveau de l'entrée, ou None si elle tourne en rond."""
+            vus = set()
+            while pk is not None:
+                if pk in vus:
+                    return None
+                vus.add(pk)
+                pk = arbre.get(pk)
+            return len(vus)
+
+        for pk, (_, menu, _) in entrees.items():
+            ancien, nouveau = niveau(pk, avant), niveau(pk, apres)
+            if nouveau is None:
+                if ancien is not None:
+                    return ("Une entrée ne peut pas se ranger sous elle-même ni sous "
+                            "l'une de ses sous-entrées.")
+                continue
+            maximum = cls.NIVEAUX_MAX.get(menu, 3)
+            tolere = 0 if a_change_de_menu and pk == modifiee.pk else ancien or 0
+            if nouveau > max(maximum, tolere):
+                return cls._trop_bas(maximum)
+        return ''
+
+    @staticmethod
+    def _trop_bas(maximum):
+        return (f"Ce menu a {'deux' if maximum == 2 else 'trois'} niveaux au plus : "
+                "rangez l'entrée plus haut.")
+
     def _verifier_le_rangement(self):
-        """« Ranger sous » : même syndicat, même menu, trois niveaux au plus,
-        et jamais sous soi-même ni sous l'une de ses propres sous-entrées."""
+        """« Ranger sous », dans le formulaire."""
         if not self.parent_id:
             return
         from django.core.exceptions import ValidationError
-        parent = self.parent
-        if parent.site_id != self.site_id or parent.menu != self.menu:
-            raise ValidationError({'parent': (
-                "Choisissez une entrée du même syndicat et du même menu.")})
-        ancetre, niveau = parent, 2
-        while ancetre is not None:
-            if self.pk and ancetre.pk == self.pk:
-                raise ValidationError({'parent': (
-                    "Une entrée ne peut pas se ranger sous elle-même ni sous "
-                    "l'une de ses sous-entrées.")})
-            ancetre = ancetre.parent
-            niveau += 1 if ancetre is not None else 0
-        profondeur_enfants = 0
         if self.pk:
-            vague = list(self.children.all())
-            while vague:
-                profondeur_enfants += 1
-                vague = [e for p in vague for e in p.children.all()]
-        if niveau + profondeur_enfants > 3:
-            raise ValidationError({'parent': (
-                "Le menu a trois niveaux au plus : rangez l'entrée plus haut.")})
+            refus = MenuItem.refus_de_rangement({self.pk: self.parent_id}, modifiee=self)
+        elif (self.parent.site_id, self.parent.menu) != (self.site_id, self.menu):
+            refus = "Choisissez une entrée du même syndicat et du même menu."
+        else:
+            # Pas encore en base : une feuille, dont seul le parent compte.
+            maximum = self.NIVEAUX_MAX.get(self.menu, 3)
+            niveau, ancetre = 1, self.parent
+            while ancetre is not None and niveau <= maximum:
+                niveau, ancetre = niveau + 1, ancetre.parent
+            refus = self._trop_bas(maximum) if niveau > maximum else ''
+        if refus:
+            raise ValidationError({'parent': refus})
 
     def save(self, *args, **kwargs):
         # Une entrée nouvelle arrive EN DERNIER parmi ses voisines. À 0 par

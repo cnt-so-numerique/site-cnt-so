@@ -8819,6 +8819,28 @@ class SousMenuDepuisLeFormulaireTest(TestCase):
         with self.assertRaises(ValidationError):
             trop.full_clean()
 
+    def test_le_pied_de_page_n_a_que_deux_niveaux(self):
+        """Son gabarit n'en affiche que deux : le troisième disparaissait."""
+        from django.core.exceptions import ValidationError
+        from content.models import MenuItem
+        colonne = MenuItem.objects.create(site=self.site, menu='footer', title='Colonne',
+                                          link_type='titre')
+        lien = MenuItem.objects.create(site=self.site, menu='footer', title='Lien',
+                                       link_type='titre', parent=colonne)
+        trop = MenuItem(site=self.site, menu='footer', title='Trop bas', link_type='url',
+                        url='/t/', parent=lien)
+        with self.assertRaises(ValidationError):
+            trop.full_clean()
+        html = self.chef.get('/cms/snippets/content/menuitem/add/').content.decode()
+        self.assertNotIn('Colonne › Lien', html)
+
+    def test_changer_de_menu_et_de_parent_en_meme_temps(self):
+        from content.models import MenuItem
+        colonne = MenuItem.objects.create(site=self.site, menu='footer', title='Colonne',
+                                          link_type='titre')
+        self.qsn.menu, self.qsn.parent = 'footer', colonne
+        self.qsn.full_clean()
+
     def test_pas_sous_une_entree_d_un_autre_menu(self):
         from django.core.exceptions import ValidationError
         from content.models import MenuItem
@@ -8835,6 +8857,90 @@ class SousMenuDepuisLeFormulaireTest(TestCase):
         self.qsn.parent = enfant
         with self.assertRaises(ValidationError):
             self.qsn.full_clean()
+
+
+class RangementDansLArbreDesMenusTest(TestCase):
+    """Le glisser-déposer et l'indentation passent par la même règle que le
+    formulaire (audit du 14/12/2026) : avant, une entrée déposée au 4e niveau
+    s'enregistrait sans un mot et disparaissait du site."""
+
+    def setUp(self):
+        self.site = _ensure_section_page(slug='education', name='CNT-SO Éducation',
+                                         site_type='sectoral')
+        self.autre = _ensure_section_page(slug='poitiers', name='CNT-SO Poitiers',
+                                          site_type='regional')
+        self.chef = _client_with_site(_make_chef('chef-arbre'), self.site)
+        self.un = self._entree('Un')
+        self.deux = self._entree('Deux', self.un)
+        self.trois = self._entree('Trois', self.deux)
+        self.seule = self._entree('Seule', order=9)
+
+    def _entree(self, titre, parent=None, site=None, menu='main', order=0):
+        from content.models import MenuItem
+        return MenuItem.objects.create(site=site or self.site, menu=menu, title=titre,
+                                       link_type='url', url='/x/', parent=parent, order=order)
+
+    def _deposer(self, *moves):
+        import json
+        return self.chef.post('/cms/menus/reorder/', json.dumps({'moves': [
+            {'id': e.pk, 'parent': p.pk if p else None, 'order': o} for e, p, o in moves]}),
+            content_type='application/json')
+
+    def _parent(self, entree):
+        entree.refresh_from_db()
+        return entree.parent
+
+    def test_le_quatrieme_niveau_est_refuse_et_rien_n_est_enregistre(self):
+        r = self._deposer((self.un, None, 5), (self.seule, self.trois, 0))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('trois niveaux', r.json()['error'])
+        self.assertIsNone(self._parent(self.seule))
+        self.un.refresh_from_db()
+        self.assertNotEqual(self.un.order, 5)   # tout ou rien
+
+    def test_deplacer_une_branche_compte_ses_sous_entrees(self):
+        r = self._deposer((self.un, self.seule, 0))
+        self.assertEqual(r.status_code, 400)
+        self.assertIsNone(self._parent(self.un))
+
+    def test_une_boucle_est_refusee(self):
+        r = self._deposer((self.un, self.trois, 0))
+        self.assertEqual(r.status_code, 400)
+        self.assertIn('sous elle-même', r.json()['error'])
+        self.assertIsNone(self._parent(self.un))
+
+    def test_un_parent_d_un_autre_syndicat_ou_menu_est_refuse(self):
+        for parent in (self._entree('Ailleurs', site=self.autre),
+                       self._entree('Pied', menu='footer')):
+            r = self._deposer((self.seule, parent, 0))
+            self.assertEqual(r.status_code, 400, parent.title)
+            self.assertIsNone(self._parent(self.seule))
+
+    def test_un_rangement_permis_s_enregistre(self):
+        r = self._deposer((self.trois, None, 3), (self.seule, self.deux, 0))
+        self.assertEqual(r.json(), {'ok': True})
+        self.assertIsNone(self._parent(self.trois))
+        self.assertEqual(self._parent(self.seule), self.deux)
+
+    def test_une_entree_deja_trop_basse_ne_bloque_pas_les_autres(self):
+        """Il peut en rester en production, rangées là avant la règle."""
+        quatre = self._entree('Quatre', self.trois)
+        r = self._deposer((self.un, None, 0), (self.deux, self.un, 0),
+                          (self.trois, self.deux, 0), (quatre, self.trois, 0),
+                          (self.seule, self.un, 1))
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(self._parent(self.seule), self.un)
+        self.assertEqual(self._deposer((quatre, None, 0)).status_code, 200)
+
+    def test_l_indentation_refuse_aussi_le_quatrieme_niveau(self):
+        voisin = self._entree('Voisin', order=-1)
+        r = self.chef.post('/cms/menus/move/', {'item': self.un.pk, 'action': 'indent'},
+                           follow=True)
+        self.assertIsNone(self._parent(self.un))
+        self.assertContains(r, 'trois niveaux')
+        self.chef.post('/cms/menus/move/', {'item': self.seule.pk, 'action': 'indent'})
+        self.assertEqual(self._parent(self.seule), self.un)
+        self.assertIsNone(self._parent(voisin))
 
 
 class CmsDuSyndicatEnTestTest(TestCase):

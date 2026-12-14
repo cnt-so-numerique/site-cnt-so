@@ -162,7 +162,8 @@ def _scoped_menuitem_form(form):
 
     if 'parent' in form.fields:
         # « Ranger sous » : les entrées du syndicat qui peuvent encore recevoir
-        # une sous-entrée (niveaux 1 et 2), nommées par leur chemin complet.
+        # une sous-entrée (niveaux 1 et 2 ; 1 seul au pied de page, qui n'en
+        # affiche que deux), nommées par leur chemin complet.
         from content.models import MenuItem
         site_du_menu = form.instance.site if form.instance.pk else current
         candidats = MenuItem.objects.none()
@@ -172,6 +173,7 @@ def _scoped_menuitem_form(form):
             # Dans l'ordre où on lit le menu : le principal d'abord, puis
             # chaque entrée suivie de ses sous-entrées.
             candidats = (MenuItem.objects.filter(site=site_du_menu, parent__parent__isnull=True)
+                         .exclude(menu='footer', parent__isnull=False)
                          .select_related('parent')
                          .order_by(Case(When(menu='main', then=Value(0)), default=Value(1),
                                         output_field=IntegerField()),
