@@ -1,18 +1,19 @@
 # Dependabot ouvre une demande de fusion par mise à jour disponible, et la CI
 # y lance la suite. On lit un résultat au lieu de décider à l'aveugle.
 #
-# Regroupé plutôt qu'une demande par paquet : quinze demandes ouvertes par
-# mois ne se relisent pas, elles s'ignorent. Une par mois, avec la suite au
-# vert dessous, se traite en cinq minutes.
+# Regroupé plutôt qu'une demande par paquet : quinze demandes ouvertes
+# ne se relisent pas, elles s'ignorent. Une par semaine, avec la suite au
+# vert dessous, se traite en cinq minutes. Hebdomadaire depuis le 14/12/2026 :
+# au mois, les correctifs de sécurité de Wagtail 8.1.1 attendaient janvier.
 #
-# Les failles, elles, n'attendent pas le mois : la tâche « failles » de la CI
+# Les failles, elles, n'attendent pas : la tâche « failles » de la CI
 # les signale dès l'exécution du lundi.
 version: 2
 updates:
   - package-ecosystem: pip
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
     open-pull-requests-limit: 3
     groups:
       securite:
@@ -44,14 +45,14 @@ updates:
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
 
   # L'image de base du Dockerfile est épinglée par empreinte : sans cela, plus
   # rien ne la fait avancer. La série de Python se décide à la main.
   - package-ecosystem: docker
     directory: /
     schedule:
-      interval: monthly
+      interval: weekly
     ignore:
       - dependency-name: "library/python"
         update-types: ["version-update:semver-major", "version-update:semver-minor"]
