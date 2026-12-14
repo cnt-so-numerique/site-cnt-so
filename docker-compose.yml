@@ -8,3 +8,24 @@ services:
       - ./media:/app/media
       - ./cntso/local_settings.staging.py:/app/cntso/local_settings.py
     restart: unless-stopped
+
+  # La base des tests : jetable, en mémoire, jamais démarrée avec le reste.
+  #   docker compose up -d --wait db-test
+  db-test:
+    image: postgres:17
+    profiles: [tests]
+    environment:
+      POSTGRES_DB: cntso_ci
+      POSTGRES_USER: cntso
+      POSTGRES_PASSWORD: cntso
+    # Rien à garder : inutile d'attendre le disque.
+    command: postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+    tmpfs: /var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:55440:5432"
+    healthcheck:
+      # Par le réseau : pendant son initialisation, la base ne répond qu'en local.
+      test: pg_isready -h 127.0.0.1 -U cntso -d cntso_ci
+      interval: 1s
+      timeout: 3s
+      retries: 30

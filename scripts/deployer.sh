@@ -65,7 +65,8 @@ fi
 [ "$VERIF" = 0 ] || { vert "Vérification seule : rien n'a été touché."; exit 0; }
 
 if [ "$TESTS" = 1 ]; then
-  etape "2. Suite de tests"
+  etape "2. Suite de tests (PostgreSQL, comme en production)"
+  docker compose up -d --wait db-test >/dev/null 2>&1 || echoue "la base de tests ne démarre pas (docker compose up db-test)."
   $PY manage.py test --parallel 2>&1 | tail -3 || echoue "la suite ne passe pas."
 fi
 

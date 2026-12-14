@@ -11,7 +11,8 @@ source venv/bin/activate
 python manage.py runserver        # Start dev server
 python manage.py migrate          # Apply migrations
 python manage.py makemigrations   # Create new migrations
-python manage.py test             # Run tests (content + cms)
+docker compose up -d --wait db-test   # Test database: throwaway PostgreSQL 17, in memory (port 55440)
+python manage.py test             # Run tests (content + cms), always on PostgreSQL, never SQLite
 python manage.py test content     # Run tests for a specific app
 
 # Après chaque migrate (surtout en prod avec utilisateurs connectés) :
@@ -23,7 +24,7 @@ Déploiement prod : `scripts/deployer.sh` (voir `!DEPLOIEMENT.md`). Since 29/11/
 
 ## Architecture overview
 
-Django 6.1 + **Wagtail 8.0** CMS for the CNT-SO (anarcho-syndicalist union) website, migrated from a WordPress multisite. SQLite in development (PostgreSQL in prod and CI), Python 3.14, venv at `venv/` (a symlink to `venv-31410`). `/cms/` (Wagtail admin) is the only editorial interface — the old `redaction/` app was removed and `/redac/` permanently redirects to `/cms/`.
+Django 6.1 + **Wagtail 8.0** CMS for the CNT-SO (anarcho-syndicalist union) website, migrated from a WordPress multisite. SQLite for the dev server (PostgreSQL in prod, CI and for all tests), Python 3.14, venv at `venv/` (a symlink to `venv-31410`). `/cms/` (Wagtail admin) is the only editorial interface — the old `redaction/` app was removed and `/redac/` permanently redirects to `/cms/`.
 
 ### Multisite model
 
@@ -75,7 +76,7 @@ Editorial groups (`redacteur`, `redacteur_en_chef`) are created on `post_migrate
 
 ### Tests
 
-`content/tests.py` (~10 800 lines), `cms/tests.py` (~8 600 lines), plus `cms/tests_cloisonnement.py`, `cms/tests_double_auth.py`, `cms/tests_integrite_cdn.py` — ~1 750 tests. CI runs with `DEBUG=False` and no `local_settings.py`: check settings changes under that regime too. Factories at the top of `content/tests.py`: `make_site` (SectionPage), `make_article_page`, `make_content_page`, `make_cms_category`… Gotchas: dynamic contact forms require `objet` by default (`field_objet=True`); hCaptcha must be mocked; renditions are not cached under `manage.py test` (SQLite reuses image pks between tests); Wagtail pages are created via `add_child` under the `home-test` HomePage.
+`content/tests.py` (~10 800 lines), `cms/tests.py` (~8 600 lines), plus `cms/tests_cloisonnement.py`, `cms/tests_double_auth.py`, `cms/tests_integrite_cdn.py` — ~1 750 tests. CI runs with `DEBUG=False` and no `local_settings.py`: check settings changes under that regime too. Factories at the top of `content/tests.py`: `make_site` (SectionPage), `make_article_page`, `make_content_page`, `make_cms_category`… Gotchas: dynamic contact forms require `objet` by default (`field_objet=True`); hCaptcha must be mocked; renditions are not cached under `manage.py test`; Wagtail pages are created via `add_child` under the `home-test` HomePage.
 
 ---
 

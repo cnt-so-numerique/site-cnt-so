@@ -542,17 +542,20 @@ CSRF_TRUSTED_ORIGINS += [
     if o not in CSRF_TRUSTED_ORIGINS
 ]
 
-# ── Base PostgreSQL pour l'intégration continue ───────────────────────────────
-# Les tests tournent sur SQLite en développement, la production sur PostgreSQL.
-# Cet écart n'est pas cosmétique : un tri décroissant place les NULL EN TÊTE en
-# PostgreSQL et EN QUEUE en SQLite. Trois articles d'essai sans date se sont
-# ainsi retrouvés aux trois premières places du flux RSS du STUCS, sans qu'aucun
-# test ne le voie (15/08/2026).
+# ── Base PostgreSQL pour les tests, en CI comme sur le poste ─────────────────
+# Les tests ont tourné sur SQLite en développement jusqu'au 14/12/2026, la
+# production sur PostgreSQL. L'écart n'est pas cosmétique : un tri décroissant
+# place les NULL EN TÊTE en PostgreSQL et EN QUEUE en SQLite. Trois articles
+# d'essai sans date se sont ainsi retrouvés aux trois premières places du flux
+# RSS du STUCS, sans qu'aucun test ne le voie (15/08/2026).
 #
-# Posé APRÈS l'import de `local_settings` pour primer en CI, où ce fichier
-# n'existe pas. En production, `local_settings.py` définit déjà PostgreSQL et
-# `CI_POSTGRES` n'y est pas : ce bloc y reste inerte.
-if _os.environ.get('CI_POSTGRES'):
+# Sur le poste : `docker compose up -d --wait db-test` (jetable, en mémoire).
+# La CI donne ses propres POSTGRES_* et pose CI_POSTGRES, pour que `check` et
+# `makemigrations` visent aussi PostgreSQL. En production, ni l'un ni l'autre.
+#
+# Posé APRÈS l'import de `local_settings` : la suite ne doit jamais pouvoir
+# viser une vraie base.
+if _os.environ.get('CI_POSTGRES') or _sys.argv[1:2] == ['test']:
     DATABASES = {
         'default': {
             'ENGINE': 'django.db.backends.postgresql',
@@ -560,7 +563,7 @@ if _os.environ.get('CI_POSTGRES'):
             'USER': _os.environ.get('POSTGRES_USER', 'cntso'),
             'PASSWORD': _os.environ.get('POSTGRES_PASSWORD', 'cntso'),
             'HOST': _os.environ.get('POSTGRES_HOST', '127.0.0.1'),
-            'PORT': _os.environ.get('POSTGRES_PORT', '5432'),
+            'PORT': _os.environ.get('POSTGRES_PORT', '55440'),
         }
     }
 
