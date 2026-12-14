@@ -4188,10 +4188,9 @@ class TailleDuMediaDansLeDuoTest(TestCase):
 
 
 class AvertissementArticleSansImageTest(TestCase):
-    """Les listes du site trient par présence d'image AVANT la date
-    (`-has_img`, content/views.py). Mesuré le 15/08/2026 : le plus récent
-    article sans vignette du 13 est en position 521 sur 525, derrière des
-    articles de 2018. Rien ne le disait au rédacteur.
+    """Un article sans image n'entre pas tout seul à la une de l'accueil. Dans
+    les listes il est à sa place, par date, depuis le 12/09/2026 : le message
+    a pourtant annoncé « en bas de sa rubrique » jusqu'au 14/12/2026.
 
     Arnaud a tranché pour un avertissement très visible, pas un blocage : un
     communiqué urgent doit pouvoir partir sans qu'on cherche une photo.
@@ -4228,10 +4227,27 @@ class AvertissementArticleSansImageTest(TestCase):
         self.assertIn("n'a pas d'image", html)
 
     def test_l_avertissement_dit_la_consequence(self):
-        """« Il manque une image » n'apprend rien. Ce qui compte, c'est que
-        l'article partira en bas de sa rubrique."""
+        """« Il manque une image » n'apprend rien. Ce qui compte, c'est ce que
+        l'article perd vraiment, et rien de plus."""
         _, html = self._creer('sans-image-2', publier=True)
-        self.assertIn('en bas de sa rubrique', html)
+        self.assertIn("il n'entrera pas tout seul à la une", html)
+        self.assertNotIn('en bas de sa rubrique', html)
+
+    def test_le_site_fait_ce_que_dit_l_avertissement(self):
+        """Le message et le site, comparés : c'est leur écart qui a duré."""
+        from django.utils import timezone
+        from wagtail.images.models import Image
+        from wagtail.images.tests.utils import get_test_image_file
+        SectionPage.objects.filter(pk=self.site.pk).update(section_type='regional')
+        img = Image.objects.create(title='Vignette', file=get_test_image_file())
+        ancien, _ = self._creer('illustre', publier=True, image=img)
+        ArticlePage.objects.filter(pk=ancien.pk).update(
+            publication_date=timezone.now() - timezone.timedelta(days=90))
+        nu, _ = self._creer('nu', publier=True)
+        r = self.client.get('/13/categorie/cat-13/')
+        self.assertEqual([a.pk for a in r.context['articles']], [nu.pk, ancien.pk])
+        r = self.client.get('/13/')
+        self.assertEqual([a.pk for a in r.context['manchette_articles']], [ancien.pk])
 
     def test_publier_sans_image_reste_possible(self):
         """Avertir, pas bloquer : décision d'Arnaud."""
@@ -4257,7 +4273,8 @@ class AvertissementArticleSansImageTest(TestCase):
     def test_le_champ_image_explique_la_consequence(self):
         """L'avertissement arrive après coup ; le formulaire doit le dire avant."""
         champ = ArticlePage._meta.get_field('featured_image')
-        self.assertIn('DERRIÈRE', champ.help_text)
+        self.assertIn('À LA UNE', champ.help_text)
+        self.assertNotIn('DERRIÈRE', champ.help_text)
 
 
 class ExtraitAutomatiqueTest(TestCase):

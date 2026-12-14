@@ -291,12 +291,11 @@ def _make_scoped_article_page_view(base_class):
             return reponse
 
         def _avertir_si_sans_image(self):
-            """Un article sans vignette part en bas de sa rubrique.
+            """Un article sans vignette n'entre pas à la une tout seul.
 
-            Les listes du site trient par présence d'image AVANT la date
-            (`-has_img` dans content/views.py). Mesuré le 15/08/2026 : le plus
-            récent article sans vignette du 13 est en position 521 sur 525,
-            derrière des articles de 2018. Rien ne le disait au rédacteur.
+            Les listes, elles, ne tiennent plus compte de l'image depuis le
+            12/09/2026. Ce message annonçait encore « en bas de sa rubrique »
+            alors que l'article y sortait premier (audit du 14/12/2026).
 
             Arnaud a tranché pour un avertissement et non un blocage : un
             communiqué urgent doit pouvoir partir sans qu'on cherche une photo.
@@ -316,10 +315,9 @@ def _make_scoped_article_page_view(base_class):
             if not etat or not etat['live'] or etat['featured_image_id']:
                 return
             messages.warning(self.request, format_html(
-                '<b>Cet article n\'a pas d\'image.</b> Les listes du site '
-                'affichent les articles illustrés en premier : sans image, '
-                'celui-ci apparaîtra <b>en bas de sa rubrique</b>, derrière '
-                'tous les autres, quelle que soit sa date. '
+                '<b>Cet article n\'a pas d\'image.</b> Il est à sa place dans '
+                'les listes, par date, mais sans vignette, et '
+                '<b>il n\'entrera pas tout seul à la une</b> de l\'accueil. '
                 '<a href="{}">Ajouter une image</a>',
                 reverse('wagtailsnippets_cms_articlepage:edit',
                         args=[objet.pk]) + '#tab-contenu'))

@@ -1621,10 +1621,9 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
         on_delete=models.SET_NULL,
         related_name='+',
         verbose_name="Image mise en avant",
-        help_text="⚠️ Sans image, votre article passe DERRIÈRE tous les articles "
-                  "illustrés de sa rubrique, quelle que soit sa date — les listes "
-                  "du site classent les articles illustrés d'abord. Un article "
-                  "publié aujourd'hui sans image arrive en bas de page.",
+        help_text="⚠️ Sans image, votre article reste à sa place dans les listes, "
+                  "par date, mais sans vignette, et il n'entre pas tout seul À LA "
+                  "UNE de l'accueil.",
     )
     # Deux cases, deux accueils distincts — et plus trois.
     #
