@@ -110,7 +110,6 @@ def collection_du_syndicat(section_slug):
     au premier syndicat renommé.
     """
     from django.contrib.auth.models import Group
-    from django.db.models import Q
     from wagtail.models import Collection
     from cms.models import SectionPage
     from cms.provisioning import section_collection
@@ -118,8 +117,7 @@ def collection_du_syndicat(section_slug):
     racine = Collection.get_first_root_node()
     if not section_slug:
         return racine
-    section = SectionPage.objects.filter(
-        Q(slug=section_slug) | Q(legacy_site_slug=section_slug)).first()
+    section = SectionPage.par_slug(section_slug).first()
     if section is None:
         return racine
     groupe = Group.objects.filter(

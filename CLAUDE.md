@@ -28,7 +28,7 @@ Django 6.1 + **Wagtail 8.0** CMS for the CNT-SO (anarcho-syndicalist union) webs
 
 ### Multisite model
 
-The central concept is `SectionPage` (in `cms/models.py`), a Wagtail page representing either the main confederation site (`slug='principal'`, hardcoded throughout views and context processors) or a regional/sectoral sub-site (`section_type` field; `RegionalSectionPage`/`SectoralSectionPage` are proxies). Content models reference their site either by FK to `SectionPage` (`MenuItem`, `Subscriber`, `Newsletter`, `FormulaireContact`…) or by a `section_slug` SlugField (`ArticlePage`, `ContentPage`, `CmsCategory`). Views always filter by site context.
+The central concept is `SectionPage` (in `cms/models.py`), a Wagtail page representing either the main confederation site (`slug='principal'`, hardcoded throughout views and context processors) or a regional/sectoral sub-site (`section_type` field; `RegionalSectionPage`/`SectoralSectionPage` are proxies). Content models reference their site either by FK to `SectionPage` (`MenuItem`, `Subscriber`, `Newsletter`, `FormulaireContact`…) or by a `section_slug` SlugField (`ArticlePage`, `ContentPage`, `CmsCategory`). Views always filter by site context. Shared rules, never copied (a test refuses copies): `SectionPage.par_slug(slug)` finds a site by either of its slugs, `site.slugs_contenu` is its content scope, `ArticlePage.objects….recents()` is the public sort order.
 
 `SectionPage` also carries per-site identity: contact email, social links, `framaform_url` (adhésion), `linkstack_url`, `agenda_url`, carousel (`CarouselArticle` inline), OVH mailing list.
 
@@ -56,7 +56,7 @@ Editorial groups (`redacteur`, `redacteur_en_chef`) are created on `post_migrate
 
 ### Context processors
 
-`content.context_processors.menu_context` — injects `main_site`, `sites`, `regional_sites`, `sectoral_sites`, `main_categories`, `menu_structure` into all templates.
+`content.context_processors.menu_context` — injects `main_site`, `sites`, `regional_sites`, `sectoral_sites`, `main_categories`, `menu_structure` into all templates, plus the sidebar blocks `campagnes_articles` (conf's `campagne` category only) and `manques_articles` (conf's latest articles): always confederal, on every page. Views must not recompute them.
 
 ### Key integrations
 

@@ -657,7 +657,7 @@ class RejoindreUrlTest(TestCase):
         # rejoindre_url pointe toujours vers la page /rejoindre/ de la section,
         # quel que soit framaform_url ou les MenuItem existants.
         r = Client().get('/stucs/')
-        self.assertEqual(r.context['rejoindre_url'], '/stucs/rejoindre/')
+        self.assertContains(r, '<a href="/stucs/rejoindre/"')
 
     def test_rejoindre_url_ignores_menu_item(self):
         from content.models import MenuItem
@@ -667,15 +667,14 @@ class RejoindreUrlTest(TestCase):
             link_type='url', order=1, is_active=True,
         )
         r = Client().get('/stucs/')
-        self.assertEqual(r.context['rejoindre_url'], '/stucs/rejoindre/')
+        self.assertContains(r, '<a href="/stucs/rejoindre/"')
 
-    def test_article_page_has_rejoindre_url_in_context(self):
+    def test_la_page_article_porte_le_bouton_nous_rejoindre(self):
         art = make_article_page(section_slug='stucs', title='Article STUCS ctx', slug='article-stucs-ctx')
         url = reverse('content:site_article_detail', args=['stucs', art.slug])
         r = Client().get(url)
         self.assertEqual(r.status_code, 200)
-        self.assertIn('rejoindre_url', r.context)
-        self.assertTrue(r.context['rejoindre_url'])
+        self.assertContains(r, '<a href="/stucs/rejoindre/"')
 
 
 # ── Sidebar sectorial sur article ─────────────────────────────────────────────
@@ -2650,6 +2649,40 @@ class SlugHeriteAdminTest(TestCase):
             fautifs, [],
             'Utiliser SectionPage.slugs_contenu plutôt que recopier '
             f'l\'expression : {fautifs}')
+
+    def test_aucune_recopie_du_tri_ni_de_la_recherche_de_syndicat(self):
+        """Le tri public vit dans `ArticlePage.objects…recents()`, la recherche
+        d'un syndicat par ses deux slugs dans `SectionPage.par_slug`."""
+        import re
+        from pathlib import Path
+
+        racine = Path(__file__).resolve().parent.parent
+        motifs = {
+            'recents()': re.compile(r"order_by\(\s*'-publication_date'"),
+            'SectionPage.par_slug': re.compile(
+                r'Q\((?:legacy_site_)?slug=[^)]*\)\s*\|\s*(?:models\.)?Q\((?:legacy_site_)?slug='),
+        }
+        fautifs = []
+        for app in ('cms', 'content', 'cntso'):
+            for chemin in (racine / app).rglob('*.py'):
+                if 'migrations' in chemin.parts or chemin.name.startswith('tests'):
+                    continue
+                source = chemin.read_text()
+                for remede, motif in motifs.items():
+                    # Une seule définition légitime : celle de `par_slug`.
+                    permis = int(remede == 'SectionPage.par_slug'
+                                 and chemin == racine / 'cms' / 'models.py')
+                    trouves = list(motif.finditer(source))
+                    if len(trouves) > permis:
+                        fautifs.append(f'{chemin.relative_to(racine)} → {remede}')
+        self.assertEqual(fautifs, [])
+
+    def test_par_slug_accepte_les_deux_slugs_et_refuse_le_vide(self):
+        self.assertEqual(SectionPage.par_slug(self.site.slug).get(), self.site)
+        self.assertEqual(
+            SectionPage.par_slug(self.site.legacy_site_slug).get(), self.site)
+        SectionPage.objects.filter(pk=self.site.pk).update(legacy_site_slug='')
+        self.assertFalse(SectionPage.par_slug('').exists())
 
 
 class CloisonnementEditionTest(TestCase):

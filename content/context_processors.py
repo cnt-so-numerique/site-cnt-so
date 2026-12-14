@@ -92,15 +92,21 @@ def menu_context(request):
     regional_sites = subsites.filter(section_type='regional')
     sectoral_sites = subsites.filter(section_type='sectoral')
 
-    # Données sidebar partagées (ArticlePage — nouveau modèle)
+    # Cartouches de la barre latérale — **source unique**, aucune vue ne les
+    # recalcule. Ils parlent toujours de la confédération : sur son site,
+    # « Les dernières campagnes » et « Ce que vous avez loupé » ; sur celui
+    # d'un syndicat, « Nouvelles de la confédération ». Chaque vue refaisait
+    # les siens, et celles qui l'oubliaient montraient autre chose : de vieux
+    # articles sur Contact, ceux du syndicat sous le titre de la conf sur son
+    # espace presse (14/12/2026).
     base_qs = (ArticlePage.objects.live()
-               .filter(section_slug='principal')
+               .filter(section_slug__in=main_site.slugs_contenu)
+               .recents()
                .select_related('featured_image')
                .prefetch_related('cms_categories')) if main_site else ArticlePage.objects.none()
 
     campagnes_articles = base_qs.filter(
-        cms_categories__slug__in=['international', 'solidarites', 'campagne']
-    ).distinct()[:5]
+        cms_categories__slug='campagne').distinct()[:5]
 
     manques_articles = base_qs[:5]
 

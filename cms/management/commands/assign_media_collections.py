@@ -74,13 +74,11 @@ class Command(BaseCommand):
         if slug in self._coll_cache:
             return self._coll_cache[slug]
         from django.contrib.auth.models import Group
-        from django.db.models import Q
         from cms.models import SectionPage
         from cms.provisioning import section_collection
 
         collection = None
-        section = SectionPage.objects.filter(
-            Q(slug=slug) | Q(legacy_site_slug=slug)).first()
+        section = SectionPage.par_slug(slug).first()
         if section is not None:
             gslug = section.legacy_site_slug or section.slug
             group = Group.objects.filter(name=f'redacteur_{gslug}').first()

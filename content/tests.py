@@ -7761,6 +7761,42 @@ class CartouchesDeBarreLateraleTest(TestCase):
         bloc = html.split('Nouvelles de la confédération')[-1][:2000]
         self.assertNotIn('Grève locale au 86', bloc)
 
+    def test_la_meme_colonne_sur_toutes_les_pages(self):
+        """Chaque vue refaisait ses cartouches, et les autres pages prenaient
+        ceux du processeur de contexte, non triés et avec d'autres catégories.
+        Relevé en production le 14/12/2026 : vieux articles sur Contact, et
+        articles du syndicat sous « Nouvelles de la confédération » sur son
+        espace presse et ses rubriques."""
+        from datetime import timedelta
+        campagne = make_cms_category(name='Campagne', slug='campagne')
+        inter = make_cms_category(name='International', slug='international')
+        make_cms_category(name='Luttes', slug='luttes-86', section_slug='poitiers')
+        # Créés du plus récent au plus ancien : l'ordre de l'arbre est l'inverse
+        # de celui qu'on attend.
+        dates = {}
+        for n in range(7):
+            art = make_article_page(
+                section_slug='principal', title=f'Article {n}', slug=f'article-{n}',
+                categories=[campagne if n == 3 else inter])
+            dates[art.pk] = timezone.now() + timedelta(days=7 - n)
+        for pk, date in dates.items():
+            ArticlePage.objects.filter(pk=pk).update(publication_date=date)
+        recents = list(dates)[:5]
+        en_campagne = [list(dates)[3]]
+
+        for adresse in ('/', '/contact/', '/plan-du-site/', '/recherche/?q=greve',
+                        '/espace-presse/', '/qui-sommes-nous/', '/article/article-5/',
+                        '/newsletter/desabonnement/',
+                        '/poitiers/', '/poitiers/contact/', '/poitiers/espace-presse/',
+                        '/poitiers/plan-du-site/', '/poitiers/ressources/',
+                        '/poitiers/agenda/', '/poitiers/categorie/luttes-86/',
+                        '/poitiers/article/greve-locale-86/'):
+            with self.subTest(adresse=adresse):
+                r = self.client.get(adresse)
+                self.assertEqual(r.status_code, 200)
+                self.assertEqual([a.pk for a in r.context['manques_articles']], recents)
+                self.assertEqual([a.pk for a in r.context['campagnes_articles']], en_campagne)
+
 
 class InscriptionDepuisUnSousSiteTest(TestCase):
     """Seule la confédération diffuse une newsletter.

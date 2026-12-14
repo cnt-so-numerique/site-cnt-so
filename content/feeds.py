@@ -1,5 +1,4 @@
 from django.contrib.syndication.views import Feed
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.utils.feedgenerator import Rss201rev2Feed
@@ -16,7 +15,7 @@ class LatestArticlesFeed(Feed):
     def items(self):
         return (ArticlePage.objects.live()
                 .filter(section_slug='principal')
-                .order_by('-publication_date', '-first_published_at')[:20])
+                .recents()[:20])
 
     def item_title(self, item):
         return item.title
@@ -45,9 +44,7 @@ class SiteArticlesFeed(Feed):
         # diffuser ses articles, alors que toutes ses pages renvoyaient un 404.
         # Un agrégateur ou un lecteur RSS aurait gardé une fenêtre ouverte sur
         # un site fermé (relevé le 16/08/2026).
-        obj = SectionPage.objects.filter(
-            Q(slug=site_slug) | Q(legacy_site_slug=site_slug), live=True
-        ).first()
+        obj = SectionPage.par_slug(site_slug, live=True).first()
         if obj is None:
             raise Http404
         return obj
@@ -64,7 +61,7 @@ class SiteArticlesFeed(Feed):
     def items(self, obj):
         return (ArticlePage.objects.live()
                 .filter(section_slug__in=obj.slugs_contenu)
-                .order_by('-publication_date', '-first_published_at')[:20])
+                .recents()[:20])
 
     def item_title(self, item):
         return item.title
@@ -125,7 +122,7 @@ class CategoryFeed(Feed):
     def items(self, obj):
         return (ArticlePage.objects.publics()
                 .filter(cms_categories=obj)
-                .order_by('-publication_date', '-first_published_at')[:20])
+                .recents()[:20])
 
     def item_title(self, item):
         return item.title
@@ -153,9 +150,7 @@ class SiteCategoryFeed(Feed):
     def get_object(self, request, site_slug, slug):
         # `live=True` comme pour `SiteArticlesFeed` : le flux d'un syndicat
         # dépublié ne doit pas rester une fenêtre ouverte sur un site fermé.
-        site = SectionPage.objects.filter(
-            Q(slug=site_slug) | Q(legacy_site_slug=site_slug), live=True
-        ).first()
+        site = SectionPage.par_slug(site_slug, live=True).first()
         if site is None:
             raise Http404
         categorie = CmsCategory.objects.filter(
@@ -176,7 +171,7 @@ class SiteCategoryFeed(Feed):
     def items(self, obj):
         return (ArticlePage.objects.publics()
                 .filter(cms_categories=obj)
-                .order_by('-publication_date', '-first_published_at')[:20])
+                .recents()[:20])
 
     def item_title(self, item):
         return item.title

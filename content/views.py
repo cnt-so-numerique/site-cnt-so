@@ -58,49 +58,10 @@ def get_section_or_404(slug, inclure_depublies=False, request=None, **extra):
         return en_test
     if not inclure_depublies:
         extra.setdefault('live', True)
-    section = SectionPage.objects.filter(
-        Q(slug=slug) | Q(legacy_site_slug=slug), **extra
-    ).first()
+    section = SectionPage.par_slug(slug, **extra).first()
     if section is None:
         raise Http404(f"Syndicat introuvable ou dépublié : {slug}")
     return section
-
-
-def _sidebar_context(section_slug):
-    """Contexte campagnes/incontournables pour la sidebar, filtré par section."""
-    base_qs = (
-        ArticlePage.objects.live()
-        .filter(section_slug=section_slug)
-        .order_by('-publication_date', '-first_published_at')
-        .select_related('featured_image')
-        .prefetch_related('cms_categories')
-    )
-    return {
-        'campagnes_articles': base_qs.filter(cms_categories__slug='campagne').distinct()[:5],
-        # « Ce que vous avez loupé », ce sont les articles récents — pas ceux
-        # d'une catégorie « incontournables » qui n'existe dans AUCUNE section :
-        # le cartouche était vide depuis toujours, sur la conf comme sur les
-        # sous-sites (constaté en production, 17/08/2026).
-        'manques_articles': base_qs.distinct()[:5],
-    }
-
-
-def _sectoral_sidebar_context(site):
-    """Contexte commun pour la sidebar des sous-sites sectoriel/régional."""
-    ctx = _sidebar_context(site.slug)
-    ctx['rejoindre_url'] = site.get_rejoindre_url()
-    # Le cartouche « Nouvelles de la confédération » recevait les articles du
-    # sous-site lui-même : il annonçait la conf et montrait autre chose — rien,
-    # en l'occurrence. Il montre désormais ce que son titre promet.
-    ctx['manques_articles'] = (
-        ArticlePage.objects.live()
-        .filter(section_slug='principal')
-        .order_by('-publication_date', '-first_published_at')
-        .select_related('featured_image')
-        .prefetch_related('cms_categories')
-        .distinct()[:5]
-    )
-    return ctx
 
 
 def diaporama_de_la_conf(main_site):
@@ -134,7 +95,7 @@ def diaporama_de_la_conf(main_site):
     deja = {a.pk for a in carousel}
     for article in (ArticlePage.objects.publics()
                     .filter(featured_on_conf=True)
-                    .order_by('-publication_date', '-first_published_at')
+                    .recents()
                     .select_related('featured_image')
                     .prefetch_related('cms_categories')):
         if article.pk not in deja:
@@ -159,7 +120,7 @@ class HomeView(ListView):
     def get_queryset(self):
         return (ArticlePage.objects.live()
                 .filter(section_slug='principal')
-                .order_by('-publication_date', '-first_published_at')
+                .recents()
                 .select_related('featured_image')
                 .prefetch_related('cms_categories'))
 
@@ -171,7 +132,7 @@ class HomeView(ListView):
 
         base_qs = (ArticlePage.objects.live()
                    .filter(section_slug='principal')
-                   .order_by('-publication_date', '-first_published_at')
+                   .recents()
                    .select_related('featured_image')
                    .prefetch_related('cms_categories'))
 
@@ -216,8 +177,6 @@ class HomeView(ListView):
         # Actions (remplace sans-papiers)
         context['actions_articles'] = base_qs.filter(cms_categories__slug='actions-et-actualites')[:5]
 
-        context.update(_sidebar_context('principal'))
-
         return context
 
 
@@ -236,7 +195,6 @@ class SiteAgendaView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['site'] = self.site_obj
-        context.update(_sectoral_sidebar_context(self.site_obj))
         if self.site_obj.agenda_url:
             context['agenda_url'] = self.site_obj.agenda_url
         else:
@@ -291,7 +249,7 @@ def _candidats_reseau(exclus, nb=60):
     locaux = (
         ArticlePage.objects.publics()
         .exclude(section_slug='principal')
-        .order_by('-publication_date', '-first_published_at')
+        .recents()
         .select_related('featured_image')
         .prefetch_related('cms_categories')
         .exclude(pk__in=exclus)[:nb]
@@ -433,7 +391,7 @@ class SiteHomeView(ListView):
             .filter(section_slug__in=site.slugs_contenu)
             .select_related('featured_image')
             .prefetch_related('cms_categories')
-            .order_by('-publication_date', '-first_published_at')[:20]
+            .recents()[:20]
             if a.any_image_url
         ]
         deja = {a.pk for a in carousel}
@@ -488,7 +446,7 @@ class SiteHomeView(ListView):
                 .filter(section_slug__in=self.current_site.slugs_contenu)
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -509,9 +467,6 @@ class SiteHomeView(ListView):
                 self.current_site.accueil_presentation
                 and context['page_obj'].number == 1
             )
-            context.update(_sectoral_sidebar_context(self.current_site))
-        else:
-            context.update(_sidebar_context(self.current_site.slug))
         return context
 
 
@@ -564,11 +519,11 @@ class ArticleDetailView(DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         section = self.object.section_slug or 'principal'
-        context['site'] = SectionPage.objects.filter(slug=section).first()
+        context['site'] = SectionPage.par_slug(section).first()
         context['is_gallery'] = self.object.cms_categories.filter(slug='banque-dimage').exists()
         context['related_articles'] = (ArticlePage.objects.live()
             .filter(section_slug=section, cms_categories__in=self.object.cms_categories.all())
-            .exclude(pk=self.object.pk).distinct()
+            .exclude(pk=self.object.pk).distinct().recents()
             .select_related('featured_image').prefetch_related('cms_categories')[:5])
         first_cat = self.object.cms_categories.first()
         context['first_category'] = first_cat
@@ -576,9 +531,8 @@ class ArticleDetailView(DetailView):
             context['category_latest'] = (ArticlePage.objects.live()
                 .filter(section_slug=section, cms_categories=first_cat)
                 .exclude(pk=self.object.pk)
-                .order_by('-publication_date', '-first_published_at')
+                .recents()
                 .select_related('featured_image')[:5])
-        context.update(_sidebar_context(section))
         return context
 
 
@@ -598,13 +552,6 @@ class SiteArticleDetailView(ArticleDetailView):
             slug=self.kwargs['slug'],
             section_slug__in=self.current_site.slugs_contenu,
         )
-
-    def get_context_data(self, **kwargs):
-        context = super().get_context_data(**kwargs)
-        site = context.get('site') or self.current_site
-        if site and site.section_type in ('sectoral', 'regional'):
-            context.update(_sectoral_sidebar_context(site))
-        return context
 
 
 class ArticleTractView(View):
@@ -776,14 +723,13 @@ class CategoryDetailView(ListView):
                 .filter(cms_categories=self.category)
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['category'] = self.category
         section_slug = self.category.section_slug or 'principal'
-        context['site'] = SectionPage.objects.filter(slug=section_slug).first()
-        context.update(_sidebar_context(section_slug))
+        context['site'] = SectionPage.par_slug(section_slug).first()
         return context
 
 
@@ -821,7 +767,7 @@ class SiteCategoryDetailView(ListView):
         return (articles
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
@@ -835,7 +781,6 @@ class SiteCategoryDetailView(ListView):
         # Les slugs de taggit gardent leurs accents (« grève ») : à encoder.
         context['query_string'] = (f'tag={quote(self.tag_actif.slug)}&'
                                    if self.tag_actif else '')
-        context.update(_sidebar_context(self.current_site.slug))
         return context
 
 
@@ -871,14 +816,13 @@ class EspacePresse(ListView):
                 .filter(cms_categories=self.category)
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['site'] = self.current_site
         context['category'] = self.category
         context['intro_page'] = _page_editoriale('principal', 'espace-presse')
-        context.update(_sidebar_context('principal'))
         return context
 
 
@@ -901,14 +845,13 @@ class SiteEspacePresse(ListView):
                 .filter(cms_categories=self.category)
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['site'] = self.current_site
         context['category'] = self.category
         context['intro_page'] = _page_editoriale(self.current_site.slug, 'espace-presse')
-        context.update(_sidebar_context(self.current_site.slug))
         return context
 
 
@@ -925,13 +868,12 @@ class TagDetailView(ListView):
                 .filter(cms_tags__slug=self.kwargs['slug'])
                 .select_related('featured_image')
                 .prefetch_related('cms_categories')
-                .order_by('-publication_date', '-first_published_at'))
+                .recents())
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['tag'] = self.tag
         context['site'] = SectionPage.objects.filter(slug='principal').first()
-        context.update(_sidebar_context('principal'))
         return context
 
 
@@ -1694,7 +1636,6 @@ class PermanencesJuridiquesView(TemplateView):
         ctx['permanences'] = (Permanence.objects.filter(is_active=True)
                               .select_related('site')
                               .order_by('order', 'ville'))
-        ctx.update(_sidebar_context('principal'))
         return ctx
 
 
@@ -1718,7 +1659,6 @@ class SyndicatsView(TemplateView):
             .select_related('image', 'categorie', 'site_cible')
             .order_by('order', 'titre')
         )
-        ctx.update(_sidebar_context('principal'))
         return ctx
 
 
@@ -1762,7 +1702,6 @@ class SouscriptionView(TemplateView):
                 title__icontains='souscription').order_by('title')
         ]
 
-        ctx.update(_sidebar_context('principal'))
         return ctx
 
 
@@ -1783,7 +1722,6 @@ class QuiSommesNousView(TemplateView):
         ctx['site'] = SectionPage.objects.filter(slug='principal').first()
         ctx['page'] = ContentPage.objects.live().filter(
             slug='qui-sommes-nous', section_slug='principal').first()
-        ctx.update(_sidebar_context('principal'))
         return ctx
 
 
@@ -1808,7 +1746,6 @@ class SiteRejoindreView(View):
             'categories': CmsCategory.objects.filter(section_slug__in=site.slugs_contenu),
             'on_rejoindre_page': True,
         }
-        ctx.update(_sectoral_sidebar_context(site))
         return render(request, 'content/site_rejoindre.html', ctx)
 
 
@@ -1830,14 +1767,13 @@ class SiteRessourcesView(View):
         qs = ArticlePage.objects.live().filter(section_slug__in=site.slugs_contenu)
         if active_cat:
             qs = qs.filter(cms_categories=active_cat)
-        articles = qs.select_related('featured_image').order_by('-publication_date', '-first_published_at')
+        articles = qs.select_related('featured_image').recents()
         ctx = {
             'site': site,
             'categories': categories,
             'active_cat': active_cat,
             'articles': articles,
         }
-        ctx.update(_sectoral_sidebar_context(site))
         return render(request, 'content/site_ressources.html', ctx)
 
 
@@ -1942,11 +1878,8 @@ def adherer(request, site_slug):
     et nous reviendrons rapidement vers vous ».
     """
     from django.conf import settings as _s
-    from django.db.models import Q
 
-    section = SectionPage.objects.filter(
-        Q(slug=site_slug) | Q(legacy_site_slug=site_slug), live=True
-    ).first()
+    section = SectionPage.par_slug(site_slug, live=True).first()
 
     # Une union régionale n'adhère personne : on lui écrit, elle oriente vers
     # le bon syndicat. Avant le réglage global, qui ne doit pas l'emporter.

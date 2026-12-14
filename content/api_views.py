@@ -74,8 +74,7 @@ def _rejouee(request, data) -> str:
 def _get_section_page(slug: str):
     try:
         from cms.models import SectionPage
-        from django.db.models import Q
-        return SectionPage.objects.filter(Q(slug=slug) | Q(legacy_site_slug=slug)).first()
+        return SectionPage.par_slug(slug).first()
     except Exception:
         return None
 

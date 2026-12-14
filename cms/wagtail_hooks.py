@@ -27,7 +27,8 @@ from content.admin_utils import (
 )
 
 from .models import (
-    ArticlePage, ContentPage, CmsCategory, Event, SectionPage, panneaux_article,
+    ORDRE_PUBLIC, ArticlePage, ContentPage, CmsCategory, Event, SectionPage,
+    panneaux_article,
 )
 from .cloisonnement import ViewSetCloisonne
 from .site_context import SESSION_KEY, get_current_site, get_available_sites, set_current_site
@@ -58,9 +59,7 @@ class PageTreeCreateMixin:
     def _page_parente(self, instance):
         from .models import SectionPage
         slug = getattr(instance, 'section_slug', '') or ''
-        parent = SectionPage.objects.filter(slug=slug).first()
-        if parent is None and slug:
-            parent = SectionPage.objects.filter(legacy_site_slug=slug).first()
+        parent = SectionPage.par_slug(slug).first()
         if parent is None:
             parent = get_current_site(self.request)
         if parent is None:
@@ -392,7 +391,7 @@ class ArticlePageViewSet(ViewSetCloisonne, SnippetViewSet):
     list_display = ['title', 'section_slug', 'publication_date', 'live', 'featured_on_conf']
     filterset_class = FiltreArticles
     search_fields = ['title', 'excerpt']
-    ordering = ['-publication_date', '-first_published_at']
+    ordering = list(ORDRE_PUBLIC)
     # `panneaux_article()` rend une LISTE de panneaux, dépliée ici : c'est ce
     # qui garantit que l'écran snippet et l'écran page montrent la même chose.
     panels = [FieldPanel('title'), *panneaux_article()]
