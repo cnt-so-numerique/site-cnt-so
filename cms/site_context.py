@@ -5,7 +5,6 @@ Source unique de vérité : cms.SectionPage.
 import re
 
 from django.db import models
-from django.db.models import Q
 
 
 SESSION_KEY = 'cms_current_site_id'
@@ -42,9 +41,7 @@ def get_group_scoped_sites(user):
         slug = m.group(1)
         # Les groupes sont nommés d'après legacy_site_slug or slug
         # (setup_cms_permissions.py) — on accepte les deux.
-        section = SectionPage.objects.filter(
-            Q(slug=slug) | Q(legacy_site_slug=slug)
-        ).first()
+        section = SectionPage.par_slug(slug).first()
         if section and section not in sites:
             sites.append(section)
     return sites

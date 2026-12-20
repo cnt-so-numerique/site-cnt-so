@@ -209,7 +209,6 @@ class ViewSetCloisonne:
         Lu d'après la même déclaration `cloisonnement` que le périmètre, pour
         qu'une nouvelle forme de rattachement n'ait qu'un endroit à décrire.
         """
-        from django.db.models import Q
         from .models import SectionPage
 
         mode, chemin = self.cloisonnement
@@ -220,7 +219,7 @@ class ViewSetCloisonne:
             if not slug:
                 return None
             # Slug Wagtail ou slug hérité de WordPress, comme `slugs_contenu`.
-            return SectionPage.objects.filter(Q(slug=slug) | Q(legacy_site_slug=slug)).first()
+            return SectionPage.par_slug(slug).first()
         cible = objet
         for maillon in chemin.split('__'):
             cible = getattr(cible, maillon, None)

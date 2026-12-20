@@ -59,10 +59,7 @@ def section_base_url(section_slug):
     val = cache.get(key)
     if val is None:
         # Un syndicat dépublié n'a plus de domaine en service : voir `base_url`.
-        section = SectionPage.objects.filter(
-            models.Q(legacy_site_slug=section_slug) | models.Q(slug=section_slug),
-            live=True,
-        ).only('custom_domain').first()
+        section = SectionPage.par_slug(section_slug, live=True).only('custom_domain').first()
         val = f'https://{section.custom_domain}' if section and section.custom_domain else ''
         cache.set(key, val, 60)
     return val
@@ -763,9 +760,7 @@ class ContenuDeSyndicatMixin:
         # Le site confédéral n'est pas un sous-site : rien à refermer.
         if not slug or slug == 'principal':
             return True
-        return SectionPage.objects.filter(
-            models.Q(slug=slug) | models.Q(legacy_site_slug=slug), live=True
-        ).exists()
+        return SectionPage.par_slug(slug, live=True).exists()
 
     def serve(self, request, *args, **kwargs):
         if not self._syndicat_est_publie():
@@ -802,7 +797,7 @@ class HomePage(Page):
             ArticlePage.objects
             .live()
             .filter(section_slug='principal')
-            .order_by('-publication_date', '-first_published_at')
+            .recents()
             .select_related('featured_image')
             .prefetch_related('cms_categories')
         )
@@ -831,12 +826,6 @@ class HomePage(Page):
         context['sanspapiers_articles'] = list(
             base_qs.filter(cms_categories__slug='travailleurs-euses-sans-papiers')[:5]
         )
-        context['campagnes_articles'] = list(
-            base_qs.filter(
-                cms_categories__slug__in=['international', 'solidarites', 'campagne']
-            ).distinct()[:5]
-        )
-        context['manques_articles'] = list(base_qs.exclude(pk__in=excl)[6:11])
         return context
 
     def get_template(self, request, *args, **kwargs):
@@ -1214,7 +1203,7 @@ class SectionPage(Page):
             ArticlePage.objects
             .live()
             .child_of(self)
-            .order_by('-publication_date', '-first_published_at')
+            .recents()
         )
         context['site'] = self
         return context
@@ -1293,6 +1282,19 @@ class SectionPage(Page):
         Tout filtre `section_slug` passe désormais par ici.
         """
         return {self.slug, self.legacy_site_slug or self.slug}  # source-unique
+
+    @classmethod
+    def par_slug(cls, slug, **filtres):
+        """Le syndicat que désigne `slug`, slug Wagtail ou slug WordPress
+        hérité — **source unique** de cette recherche, pendant de
+        `slugs_contenu`. Rend un queryset (`.first()`, `.exists()`…), vide
+        pour un slug vide : sans quoi il désignerait toute fiche dont le slug
+        hérité n'est pas rempli.
+        """
+        if not slug:
+            return SectionPage.objects.none()
+        return SectionPage.objects.filter(
+            models.Q(slug=slug) | models.Q(legacy_site_slug=slug), **filtres)
 
     @classmethod
     def en_test(cls):
@@ -1569,7 +1571,20 @@ def slugs_des_syndicats_fermes():
     return slugs
 
 
+#: Du plus récent au plus ancien, à la date que le public voit.
+ORDRE_PUBLIC = ('-publication_date', '-first_published_at')
+
+
 class ArticlePageQuerySet(PageQuerySet):
+    def recents(self):
+        """Du plus récent au plus ancien — **source unique** du tri public.
+
+        Sans tri explicite, Wagtail rend les pages dans l'ordre de l'arbre :
+        « Ce que vous avez loupé » montrait ainsi de vieux articles sur les
+        pages Contact, Recherche ou Plan du site (14/12/2026).
+        """
+        return self.order_by(*ORDRE_PUBLIC)
+
     def publics(self, sauf=None):
         """Les articles publiés que le public peut voir listés.
 
@@ -1739,7 +1754,7 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
         return (ArticlePage.objects.live()
                 .filter(slug=slug, section_slug__in=publies - slugs_conf)
                 .select_related('featured_image')
-                .order_by('-publication_date', '-first_published_at', 'section_slug')
+                .order_by(*ORDRE_PUBLIC, 'section_slug')
                 .first())
 
     search_fields = Page.search_fields + [
@@ -1829,10 +1844,7 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
         # « il faut bien pouvoir remplir le carrousel et la une depuis la
         # création d'article ».
         if self.pk and self.section_slug:
-            from django.db.models import Q
-            section = SectionPage.objects.filter(
-                Q(slug=self.section_slug) | Q(legacy_site_slug=self.section_slug),
-            ).first()
+            section = SectionPage.par_slug(self.section_slug).first()
             if section:
                 already_in = CarouselArticle.objects.filter(page=section, article=self).exists()
                 if self.in_carousel and not already_in:
@@ -1863,9 +1875,7 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
         cochée alors qu'il n'était plus affiché nulle part en tête.
         """
         slugs = {self.section_slug}
-        section = SectionPage.objects.filter(
-            models.Q(slug=self.section_slug) | models.Q(legacy_site_slug=self.section_slug),
-        ).first()
+        section = SectionPage.par_slug(self.section_slug).first()
         if section:
             slugs = section.slugs_contenu
         autres = list(ArticlePage.objects.filter(section_slug__in=slugs, in_manchette=True)
@@ -1901,16 +1911,14 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         context['article'] = self
-        context['site'] = SectionPage.objects.filter(
-            models.Q(legacy_site_slug=self.section_slug) | models.Q(slug=self.section_slug)
-        ).first()
+        context['site'] = SectionPage.par_slug(self.section_slug).first()
 
         related = (
             ArticlePage.objects
             .live()
             .filter(section_slug=self.section_slug, cms_categories__in=self.cms_categories.all())
             .exclude(pk=self.pk)
-            .distinct()[:5]
+            .distinct().recents()[:5]
         )
         context['related_articles'] = related
 
@@ -1921,7 +1929,7 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
                 ArticlePage.objects.live()
                 .filter(section_slug=self.section_slug, cms_categories=first_cat)
                 .exclude(pk=self.pk)
-                .order_by('-publication_date', '-first_published_at')[:5]
+                .recents()[:5]
             )
         return context
 
@@ -1942,10 +1950,7 @@ class ArticlePage(ContenuDeSyndicatMixin, Page):
         """
         if self.section_slug in ('', 'principal'):
             return 'CNT-SO'
-        from django.db.models import Q
-        section = SectionPage.objects.filter(
-            Q(slug=self.section_slug) | Q(legacy_site_slug=self.section_slug),
-        ).only('title').first()
+        section = SectionPage.par_slug(self.section_slug).only('title').first()
         return section.title if section else 'CNT-SO'
 
     def get_absolute_url(self):
@@ -2145,9 +2150,7 @@ class ContentPage(ContenuDeSyndicatMixin, Page):
     def get_context(self, request, *args, **kwargs):
         context = super().get_context(request, *args, **kwargs)
         context['page'] = self
-        context['site'] = SectionPage.objects.filter(
-            models.Q(legacy_site_slug=self.section_slug) | models.Q(slug=self.section_slug)
-        ).first()
+        context['site'] = SectionPage.par_slug(self.section_slug).first()
         return context
 
     def get_template(self, request, *args, **kwargs):
