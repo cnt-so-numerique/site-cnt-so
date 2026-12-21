@@ -8,10 +8,10 @@
 #   - secrets hors de l'image : cntso/local_settings.py et l'environnement sont
 #     MONTÉS au lancement (deploy/podman/ du dépôt cnt-adhesion).
 #
-# Image de base épinglée par EMPREINTE (même que l'adhésion, 08/12/2026, 3.14.11). Pour
+# Image de base épinglée par EMPREINTE (même que l'adhésion, 19/12/2026, 3.14.11). Pour
 # la mettre à jour : `docker pull python:3.14-slim`, relever l'empreinte,
 # la remplacer ici, faire passer la suite de tests.
-FROM docker.io/library/python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
+FROM docker.io/library/python:3.14-slim@sha256:f184ac0582d6fbb935f7398493e0e2dc0a378afb0ee0ce9fe9cf42529e419f76
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
